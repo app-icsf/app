@@ -1,14 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getChapterWall } from "@/lib/data";
-import { readMobileToken } from "@/lib/mobile-token";
+import { readMobileUser } from "@/lib/mobile-auth";
+
+function groupFor(uid: string) {
+  return (reactions: { emoji: string; userId: string; user: { name: string } }[]) =>
+    [...new Set(reactions.map((r) => r.emoji))].map((emoji) => {
+      const people = reactions.filter((r) => r.emoji === emoji);
+      return { emoji, names: people.map((r) => r.user.name.split(" ")[0]), mine: people.some((r) => r.userId === uid) };
+    });
+}
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
-  const uid = readMobileToken(req.headers.get("authorization"));
+  const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const { slug } = await ctx.params;
   try {
     const { community, posts, isMember } = await getChapterWall(slug, uid);
     const origin = req.nextUrl.origin;
+    const group = groupFor(uid);
     return NextResponse.json({
       id: community.id,
       slug: community.slug,
@@ -17,6 +26,10 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
       members: community._count.members,
       isMember,
       posts: posts.map((post) => ({
+        replies: post.replies
+          .filter((r) => r.moderation === "PUBLISHED" || r.authorId === uid)
+          .map((r) => ({ id: r.id, body: r.body, authorName: r.author.name, createdAt: r.createdAt.toISOString(), reactionList: group(r.reactions) })),
+        reactionList: group(post.reactions),
         id: post.id,
         title: post.title,
         body: post.body,

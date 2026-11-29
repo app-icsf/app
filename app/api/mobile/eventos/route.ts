@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getEvents } from "@/lib/data";
-import { readMobileToken } from "@/lib/mobile-token";
+import { readMobileUser } from "@/lib/mobile-auth";
 
 export async function GET(req: NextRequest) {
-  const uid = readMobileToken(req.headers.get("authorization"));
+  const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const tab = req.nextUrl.searchParams.get("tab") ?? "proximos";
   const { upcoming, categories, rsvpMap, myChapterId } = await getEvents(uid);
@@ -17,6 +17,10 @@ export async function GET(req: NextRequest) {
       title: event.title,
       description: event.description,
       location: event.location,
+      kind: event.kind,
+      categoryKey: event.category?.key ?? null,
+      spotsLeft: event.capacity ? Math.max(0, event.capacity - event.rsvps.filter((r) => r.status === "GOING").length) : null,
+      ceu: event.ceuCredits,
       startsAt: event.startsAt.toISOString(),
       category: event.category?.name ?? null,
       going: event.rsvps.filter((rsvp) => rsvp.status === "GOING").length,

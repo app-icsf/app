@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { notify } from "@/lib/notify";
 import { db } from "@/lib/db";
 import { clearLocalCache } from "@/lib/local-cache";
 import { getConversation } from "@/lib/data";
 import { loadPermissions } from "@/lib/access";
-import { readMobileToken } from "@/lib/mobile-token";
+import { readMobileUser } from "@/lib/mobile-auth";
 
 function abs(origin: string, url: string | null | undefined) {
   if (!url) return null;
@@ -16,7 +17,7 @@ function abs(origin: string, url: string | null | undefined) {
 }
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
-  const uid = readMobileToken(req.headers.get("authorization"));
+  const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const { id } = await ctx.params;
   const member = await db.conversationMember.findUnique({ where: { conversationId_userId: { conversationId: id, userId: uid } } });
@@ -24,7 +25,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
   const { conversation, other } = await getConversation(id, uid);
   const origin = req.nextUrl.origin;
   await db.conversationMember.updateMany({ where: { conversationId: id, userId: uid }, data: { lastReadAt: new Date() } });
-  clearLocalCache();
+  const last = conversation.messages.at(-1);
+  if (last && (!member.lastReadAt || member.lastReadAt < last.createdAt)) clearLocalCache();
   return NextResponse.json({
     id: conversation.id,
     title: conversation.title ?? other?.name ?? "Conversación",
@@ -49,7 +51,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
 }
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
-  const uid = readMobileToken(req.headers.get("authorization"));
+  const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const perms = await loadPermissions(uid);
   if (!perms.includes("messages.send")) return NextResponse.json({ error: "Sin permiso para enviar mensajes." }, { status: 403 });
@@ -63,6 +65,11 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     data: { conversationId: id, senderId: uid, body: parsed.data.body, kind: "TEXT" },
   });
   await db.conversationMember.updateMany({ where: { conversationId: id, userId: uid }, data: { lastReadAt: new Date() } });
+  const [sender, others] = await Promise.all([
+    db.user.findUnique({ where: { id: uid }, select: { name: true } }),
+    db.conversationMember.findMany({ where: { conversationId: id, userId: { not: uid } }, select: { userId: true } }),
+  ]);
+  for (const o of others) await notify(o.userId, "MESSAGE", `${sender?.name} te escribió`, parsed.data.body.slice(0, 120), `/mensajes/${id}`);
   clearLocalCache();
   return NextResponse.json({
     id: message.id,

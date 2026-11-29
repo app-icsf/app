@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { clearLocalCache } from "@/lib/local-cache";
-import { readMobileToken } from "@/lib/mobile-token";
+import { readMobileUser } from "@/lib/mobile-auth";
 
 export async function POST(req: NextRequest) {
-  const uid = readMobileToken(req.headers.get("authorization"));
+  const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const raw = await req.json().catch(() => null);
   const parsed = z.object({ communityId: z.string().min(1) }).safeParse(raw);

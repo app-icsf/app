@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { getAcademyHome, getAchievementsHome, getCredential, getEditCatalogs, getIncomingConnections, getMyProfile } from "@/lib/data";
 import { clearLocalCache } from "@/lib/local-cache";
 import { resolvePlace } from "@/lib/places";
-import { readMobileToken } from "@/lib/mobile-token";
+import { readMobileUser } from "@/lib/mobile-auth";
 
 const profileBody = z.object({
   name: z.string().trim().min(1).max(120),
@@ -24,7 +24,7 @@ function blank(value?: string | null) {
 }
 
 export async function GET(req: NextRequest) {
-  const uid = readMobileToken(req.headers.get("authorization"));
+  const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const origin = req.nextUrl.origin;
   const [profile, incoming, academy, credential, achievements, topics] = await Promise.all([
@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
       ? { programTitle: academy.enrollment.program.title, progressPct: academy.progressPct, nextModuleTitle: academy.nextModule?.title ?? null }
       : { openPrograms: academy.openPrograms.map((program) => ({ id: program.id, title: program.title, modules: program._count.modules })) },
     credential: credential
-      ? { number: credential.number, title: credential.title, status: credential.status, issuedAt: credential.issuedAt.toISOString(), expiresAt: credential.expiresAt?.toISOString() ?? null }
+      ? { number: credential.number, title: credential.title, status: credential.status, verifyCode: credential.verifyCode, issuedAt: credential.issuedAt.toISOString(), expiresAt: credential.expiresAt?.toISOString() ?? null }
       : null,
     achievements: {
       totalUnlocked: achievements.totalUnlocked,
@@ -77,7 +77,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const uid = readMobileToken(req.headers.get("authorization"));
+  const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const raw = await req.json().catch(() => null);
   const parsed = profileBody.safeParse(raw);

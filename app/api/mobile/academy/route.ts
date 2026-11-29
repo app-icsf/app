@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAcademyHome } from "@/lib/data";
-import { readMobileToken } from "@/lib/mobile-token";
+import { readMobileUser } from "@/lib/mobile-auth";
 
 export async function GET(req: NextRequest) {
-  const uid = readMobileToken(req.headers.get("authorization"));
+  const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const academy = await getAcademyHome(uid);
   return NextResponse.json({
@@ -18,6 +18,6 @@ export async function GET(req: NextRequest) {
           })),
         }
       : null,
-    openPrograms: academy.openPrograms.map((program) => ({ id: program.id, title: program.title, modules: program._count.modules })),
+    openPrograms: academy.openPrograms.map((program) => ({ id: program.id, title: program.title, description: program.description, weeks: program.weeks, modules: program._count.modules })),
   });
 }

@@ -3,10 +3,10 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { clearLocalCache } from "@/lib/local-cache";
 import { loadPermissions } from "@/lib/access";
-import { readMobileToken } from "@/lib/mobile-token";
+import { readMobileUser } from "@/lib/mobile-auth";
 
 export async function POST(req: NextRequest) {
-  const uid = readMobileToken(req.headers.get("authorization"));
+  const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const perms = await loadPermissions(uid);
   if (!perms.includes("events.read")) return NextResponse.json({ error: "Sin permiso para eventos." }, { status: 403 });

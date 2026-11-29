@@ -3,11 +3,11 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { clearLocalCache } from "@/lib/local-cache";
 import { loadPermissions } from "@/lib/access";
-import { readMobileToken } from "@/lib/mobile-token";
+import { readMobileUser } from "@/lib/mobile-auth";
 
 // El botón Mensaje de un perfil resuelve (o crea) la conversación directa. No apunta a un chat fijo.
 export async function POST(req: NextRequest) {
-  const uid = readMobileToken(req.headers.get("authorization"));
+  const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const perms = await loadPermissions(uid);
   if (!perms.includes("messages.send")) return NextResponse.json({ error: "Sin permiso para enviar mensajes." }, { status: 403 });

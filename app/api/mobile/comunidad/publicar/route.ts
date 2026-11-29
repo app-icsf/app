@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { notify } from "@/lib/notify";
+import { moderateText } from "@/lib/openai";
 import { db } from "@/lib/db";
 import { clearLocalCache } from "@/lib/local-cache";
 import { loadPermissions } from "@/lib/access";
-import { readMobileToken } from "@/lib/mobile-token";
+import { readMobileUser } from "@/lib/mobile-auth";
 
 export async function POST(req: NextRequest) {
-  const uid = readMobileToken(req.headers.get("authorization"));
+  const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const perms = await loadPermissions(uid);
   if (!perms.includes("community.post")) return NextResponse.json({ error: "Sin permiso para publicar." }, { status: 403 });
@@ -19,16 +21,25 @@ export async function POST(req: NextRequest) {
     })
     .safeParse(raw);
   if (!parsed.success) return NextResponse.json({ error: "Escribe el mensaje y elige comunidad." }, { status: 400 });
+  const member = await db.communityMember.findUnique({ where: { communityId_userId: { communityId: parsed.data.communityId, userId: uid } } });
+  if (!member) return NextResponse.json({ error: "Únete a la comunidad para publicar." }, { status: 403 });
+  const mod = await moderateText([parsed.data.title, parsed.data.body].filter(Boolean).join("\n"));
+  if (mod.decision === "clarify") return NextResponse.json({ error: mod.notice ?? "Reformula el texto." }, { status: 400 });
+  const review = mod.decision === "review";
   const post = await db.post.create({
     data: {
       authorId: uid,
       communityId: parsed.data.communityId,
-      kind: "THREAD",
+      kind: "PUBLICATION",
       body: parsed.data.body,
       title: parsed.data.title || null,
-      moderation: "REVIEW",
+      moderation: review ? "REVIEW" : "PUBLISHED",
     },
   });
+  if (review) {
+    const reviewers = await db.user.findMany({ where: { role: { key: { in: ["admin", "country_rep"] } }, id: { not: uid } }, select: { id: true } });
+    for (const r of reviewers) await notify(r.id, "COMMUNITY", "Texto en revisión", parsed.data.body.slice(0, 160), "/admin/revision");
+  }
   clearLocalCache();
   return NextResponse.json({ ok: true, id: post.id, moderation: post.moderation });
 }

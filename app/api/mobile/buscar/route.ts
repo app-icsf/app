@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { globalSearch } from "@/lib/data";
-import { readMobileToken } from "@/lib/mobile-token";
+import { readMobileUser } from "@/lib/mobile-auth";
 
 export async function GET(req: NextRequest) {
-  const uid = readMobileToken(req.headers.get("authorization"));
+  const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const q = req.nextUrl.searchParams.get("q") ?? "";
   const result = await globalSearch(q, uid);
