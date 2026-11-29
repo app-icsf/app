@@ -6,6 +6,15 @@ import { getConversation } from "@/lib/data";
 import { loadPermissions } from "@/lib/access";
 import { readMobileToken } from "@/lib/mobile-token";
 
+function abs(origin: string, url: string | null | undefined) {
+  if (!url) return null;
+  try {
+    return new URL(url, origin).toString();
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const uid = readMobileToken(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
@@ -31,6 +40,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
       body: msg.body,
       kind: msg.kind,
       attachmentName: msg.attachmentName,
+      attachmentUrl: abs(origin, msg.attachmentUrl),
       createdAt: msg.createdAt.toISOString(),
       mine: msg.senderId === uid,
       senderName: msg.sender.name,

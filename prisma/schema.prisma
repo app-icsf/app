@@ -635,6 +635,17 @@ model CredentialCompetency {
   @@id([credentialId, competencyId])
 }
 
+// Un insert al día. Lo escribe el cron de Supabase y, en producción, el proceso de Next.
+// Esa actividad es la que evita que el plan Free pause el proyecto por inactividad.
+model Update {
+  id        String   @id @default(dbgenerated("gen_random_uuid()::text"))
+  note      String   @default("keepalive")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("updates")
+}
+
 model TravelLog { // "Nuevo registro de viaje" (familia Explorador)
   id             String       @id @default(cuid())
   userId         String

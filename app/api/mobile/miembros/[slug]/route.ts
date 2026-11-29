@@ -10,6 +10,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
   const profile = await db.profile.findUnique({
     where: { slug },
     select: {
+      userId: true,
       slug: true,
       title: true,
       bio: true,
@@ -25,6 +26,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
   if (!profile) return NextResponse.json({ error: "No encontramos a este miembro." }, { status: 404 });
   const origin = req.nextUrl.origin;
   return NextResponse.json({
+    userId: profile.userId,
+    isMe: profile.userId === uid,
     slug: profile.slug,
     name: profile.user.name,
     title: profile.title,

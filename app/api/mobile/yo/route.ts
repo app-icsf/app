@@ -1,17 +1,39 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAcademyHome, getAchievementsHome, getCredential, getIncomingConnections, getMyProfile } from "@/lib/data";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { getAcademyHome, getAchievementsHome, getCredential, getEditCatalogs, getIncomingConnections, getMyProfile } from "@/lib/data";
+import { clearLocalCache } from "@/lib/local-cache";
+import { resolvePlace } from "@/lib/places";
 import { readMobileToken } from "@/lib/mobile-token";
+
+const profileBody = z.object({
+  name: z.string().trim().min(1).max(120),
+  title: z.string().trim().max(160).nullish(),
+  quote: z.string().trim().max(280).nullish(),
+  bio: z.string().trim().max(4000).nullish(),
+  city: z.string().trim().min(1).max(80),
+  region: z.string().trim().max(80).nullish(),
+  country: z.string().trim().min(1).max(80),
+  birthday: z.string().trim().max(5).nullish(),
+  topicIds: z.array(z.string().min(1)).max(30).optional(),
+});
+
+function blank(value?: string | null) {
+  const text = value?.trim();
+  return text ? text : null;
+}
 
 export async function GET(req: NextRequest) {
   const uid = readMobileToken(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const origin = req.nextUrl.origin;
-  const [profile, incoming, academy, credential, achievements] = await Promise.all([
+  const [profile, incoming, academy, credential, achievements, topics] = await Promise.all([
     getMyProfile(uid),
     getIncomingConnections(uid),
     getAcademyHome(uid),
     getCredential(uid),
     getAchievementsHome(uid),
+    getEditCatalogs(),
   ]);
   return NextResponse.json({
     profile: {
@@ -20,11 +42,15 @@ export async function GET(req: NextRequest) {
       bio: profile.bio,
       quote: profile.quote,
       city: profile.city,
+      region: profile.region,
       country: profile.country,
+      birthday: profile.birthday,
       slug: profile.slug,
       tier: profile.tier?.name ?? null,
       avatarUrl: profile.avatarUrl ? new URL(profile.avatarUrl, origin).toString() : null,
+      topicIds: profile.topics.map((item) => item.topicId),
     },
+    topics: topics.map((topic) => ({ id: topic.id, name: topic.name })),
     incoming: incoming.map((item) => ({
       id: item.id,
       name: item.from.user.name,
@@ -48,4 +74,44 @@ export async function GET(req: NextRequest) {
       })),
     },
   });
+}
+
+export async function POST(req: NextRequest) {
+  const uid = readMobileToken(req.headers.get("authorization"));
+  if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
+  const raw = await req.json().catch(() => null);
+  const parsed = profileBody.safeParse(raw);
+  if (!parsed.success) return NextResponse.json({ error: "Revisa nombre, ciudad y país." }, { status: 400 });
+  const birthday = blank(parsed.data.birthday);
+  if (birthday && !/^\d{2}-\d{2}$/.test(birthday)) return NextResponse.json({ error: "El cumpleaños va como MM-DD." }, { status: 400 });
+
+  const place = resolvePlace(parsed.data.city, parsed.data.country, blank(parsed.data.region));
+  await db.profile.update({
+    where: { userId: uid },
+    data: {
+      title: blank(parsed.data.title),
+      quote: blank(parsed.data.quote),
+      bio: blank(parsed.data.bio),
+      city: place?.city ?? parsed.data.city,
+      country: place?.country ?? parsed.data.country,
+      region: place?.region ?? blank(parsed.data.region),
+      lat: place?.lat ?? null,
+      lng: place?.lng ?? null,
+      birthday,
+    },
+  });
+  await db.user.update({ where: { id: uid }, data: { name: parsed.data.name } });
+
+  const requested = parsed.data.topicIds ?? [];
+  const known = requested.length
+    ? await db.topic.findMany({ where: { id: { in: requested } }, select: { id: true } })
+    : [];
+  const topicIds = known.map((topic) => topic.id);
+  const profile = await db.profile.findUniqueOrThrow({ where: { userId: uid }, select: { id: true } });
+  await db.profileTopic.deleteMany({ where: { profileId: profile.id } });
+  if (topicIds.length) {
+    await db.profileTopic.createMany({ data: topicIds.map((topicId) => ({ profileId: profile.id, topicId })) });
+  }
+  clearLocalCache();
+  return NextResponse.json({ ok: true });
 }

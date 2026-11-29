@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/session";
 import { getEditCatalogs, getMyProfile } from "@/lib/data";
 import { updateMyProfile } from "@/lib/actions";
+import CityDetect from "@/components/CityDetect";
 import DetailHeader from "@/components/DetailHeader";
 
 export default async function EditarPerfil() {
@@ -17,6 +18,7 @@ export default async function EditarPerfil() {
           <input name="title" defaultValue={profile.title ?? ""} placeholder="Título profesional" className="w-full h-12 rounded-lg bg-surface-container-lowest border border-border-subtle px-4 text-body-md" />
           <input name="quote" defaultValue={profile.quote ?? ""} placeholder="Frase o cita" className="w-full h-12 rounded-lg bg-surface-container-lowest border border-border-subtle px-4 text-body-md" />
           <p className="text-label-md text-on-surface-variant">Ciudad (se usa en el mapa por ciudad, no por GPS)</p>
+          <CityDetect />
           <div className="grid grid-cols-1 gap-2.5">
             <input name="city" defaultValue={profile.city ?? ""} required placeholder="Ciudad (ej. Monterrey)" className="h-12 rounded-lg bg-surface-container-lowest border border-border-subtle px-4 text-body-md" />
             <input name="region" defaultValue={profile.region ?? ""} placeholder="Estado / región (ej. Nuevo León)" className="h-12 rounded-lg bg-surface-container-lowest border border-border-subtle px-4 text-body-md" />

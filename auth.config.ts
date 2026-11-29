@@ -10,6 +10,7 @@ export default {
       if (pathname.startsWith("/login")) return true;
       if (pathname.startsWith("/api/mobile")) return true;
       if (pathname.startsWith("/credencial/verificar")) return true;
+      if (process.env.NODE_ENV !== "production" && pathname === "/dev/credencial") return true;
       if (pathname === "/manifest.webmanifest" || pathname === "/sw.js") return true;
       if (pathname.startsWith("/material/")) return true;
       if (/\.(?:png|jpe?g|gif|webp|svg|ico|woff2?|webmanifest)$/i.test(pathname)) return true;
