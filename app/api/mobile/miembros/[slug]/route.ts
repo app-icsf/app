@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { readMobileUser } from "@/lib/mobile-auth";
+import { readMobileUser, publicOrigin } from "@/lib/mobile-auth";
 import { readSocials, SOCIAL_LABEL } from "@/lib/socials";
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
     },
   });
   if (!profile) return NextResponse.json({ error: "No encontramos a este miembro." }, { status: 404 });
-  const origin = req.nextUrl.origin;
+  const origin = publicOrigin(req);
   const viewer = await db.profile.findUnique({ where: { userId: uid }, select: { id: true } });
   const [connection, achievementCount, eventsCount] = await Promise.all([
     viewer ? db.connection.findFirst({ where: { OR: [{ fromId: viewer.id, toId: profile.id }, { fromId: profile.id, toId: viewer.id }] } }) : null,

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getChapterWall } from "@/lib/data";
-import { readMobileUser } from "@/lib/mobile-auth";
+import { readMobileUser, publicOrigin } from "@/lib/mobile-auth";
 
 function groupFor(uid: string) {
   return (reactions: { emoji: string; userId: string; user: { name: string } }[]) =>
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
   const { slug } = await ctx.params;
   try {
     const { community, posts, isMember } = await getChapterWall(slug, uid);
-    const origin = req.nextUrl.origin;
+    const origin = publicOrigin(req);
     const group = groupFor(uid);
     return NextResponse.json({
       id: community.id,

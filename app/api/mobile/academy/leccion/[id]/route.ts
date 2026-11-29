@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getLesson } from "@/lib/data";
-import { absoluteUrl, mobileCan, readMobileUser } from "@/lib/mobile-auth";
+import { absoluteUrl, mobileCan, readMobileUser, publicOrigin } from "@/lib/mobile-auth";
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const uid = await readMobileUser(req.headers.get("authorization"));
@@ -12,7 +12,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
     return NextResponse.json({ error: "No encontramos la lección." }, { status: 404 });
   }
   const { lesson, instructor, myProgress } = await getLesson(id, uid);
-  const origin = req.nextUrl.origin;
+  const origin = publicOrigin(req);
   return NextResponse.json({
     title: lesson.title,
     minutes: lesson.minutes,

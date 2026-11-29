@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { getAcademyHome, getAchievementsHome, getCredential, getEditCatalogs, getIncomingConnections, getMyProfile } from "@/lib/data";
 import { clearLocalCache } from "@/lib/local-cache";
 import { resolvePlace } from "@/lib/places";
-import { readMobileUser } from "@/lib/mobile-auth";
+import { readMobileUser, publicOrigin } from "@/lib/mobile-auth";
 
 const profileBody = z.object({
   name: z.string().trim().min(1).max(120),
@@ -26,7 +26,7 @@ function blank(value?: string | null) {
 export async function GET(req: NextRequest) {
   const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
-  const origin = req.nextUrl.origin;
+  const origin = publicOrigin(req);
   const [profile, incoming, academy, credential, achievements, topics] = await Promise.all([
     getMyProfile(uid),
     getIncomingConnections(uid),

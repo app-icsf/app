@@ -1,7 +1,7 @@
 import QRCode from "qrcode";
 import { NextRequest, NextResponse } from "next/server";
 import { getCredential } from "@/lib/data";
-import { readMobileUser } from "@/lib/mobile-auth";
+import { readMobileUser, publicOrigin } from "@/lib/mobile-auth";
 
 function abs(origin: string, url: string | null | undefined) {
   if (!url) return null;
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const credential = await getCredential(uid);
   if (!credential) return NextResponse.json({ credential: null });
-  const origin = req.nextUrl.origin;
+  const origin = publicOrigin(req);
   const profile = credential.user.profile;
   const verifyUrl = `${origin}/credencial/verificar/${credential.verifyCode}`;
   const qrDataUrl = await QRCode.toDataURL(verifyUrl, { margin: 1, width: 280, errorCorrectionLevel: "M" });

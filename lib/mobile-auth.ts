@@ -26,3 +26,15 @@ export function absoluteUrl(origin: string, url: string | null | undefined) {
     return null;
   }
 }
+
+/**
+ * Dirección pública del sitio para armar URLs que abre el teléfono. En Railway `req.nextUrl.origin`
+ * es la interna (0.0.0.0:puerto); la pública viene en las cabeceras del proxy.
+ */
+export function publicOrigin(req: { headers: Headers; nextUrl: { origin: string } }) {
+  const first = (name: string) => req.headers.get(name)?.split(",")[0].trim();
+  const host = first("x-forwarded-host") ?? first("host");
+  if (!host) return req.nextUrl.origin;
+  const local = /^(localhost|127\.|192\.168\.|10\.)/.test(host);
+  return `${first("x-forwarded-proto") ?? (local ? "http" : "https")}://${host}`;
+}

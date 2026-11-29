@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { countMentors, getConversations } from "@/lib/data";
-import { readMobileUser } from "@/lib/mobile-auth";
+import { readMobileUser, publicOrigin } from "@/lib/mobile-auth";
 
 export async function GET(req: NextRequest) {
   const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const [conversations, mentorCount] = await Promise.all([getConversations(uid), countMentors(uid)]);
-  const origin = req.nextUrl.origin;
+  const origin = publicOrigin(req);
   return NextResponse.json({
     mentorCount,
     conversations: conversations.map((c) => {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDiscoverPage } from "@/lib/data";
-import { readMobileUser } from "@/lib/mobile-auth";
+import { readMobileUser, publicOrigin } from "@/lib/mobile-auth";
 
 export async function GET(req: NextRequest) {
   const uid = await readMobileUser(req.headers.get("authorization"));
@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
   const offset = Number(req.nextUrl.searchParams.get("offset") ?? "0");
   const limit = Number(req.nextUrl.searchParams.get("limit") ?? "20");
   const page = await getDiscoverPage(uid, q, Number.isFinite(offset) ? offset : 0, Number.isFinite(limit) ? limit : 20);
-  const origin = req.nextUrl.origin;
+  const origin = publicOrigin(req);
   return NextResponse.json({
     nextOffset: page.nextOffset,
     profiles: page.profiles.map((profile) => ({

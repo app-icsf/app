@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getHomeFeed } from "@/lib/data";
-import { readMobileUser } from "@/lib/mobile-auth";
+import { readMobileUser, publicOrigin } from "@/lib/mobile-auth";
 
 function abs(origin: string, url: string | null | undefined) {
   if (!url) return null;
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
   const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const feed = await getHomeFeed(uid);
-  const origin = req.nextUrl.origin;
+  const origin = publicOrigin(req);
   const { me, birthdayToday, newMember, publication, threads, event, myRsvp, suggestion, unreadNotifications, agenda, academy, memberCount, credential, unlockCount, goingCount } = feed;
   return NextResponse.json({
     me: {

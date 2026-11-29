@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { clearLocalCache } from "@/lib/local-cache";
 import { getConversation } from "@/lib/data";
 import { loadPermissions } from "@/lib/access";
-import { readMobileUser } from "@/lib/mobile-auth";
+import { readMobileUser, publicOrigin } from "@/lib/mobile-auth";
 
 function abs(origin: string, url: string | null | undefined) {
   if (!url) return null;
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
   const member = await db.conversationMember.findUnique({ where: { conversationId_userId: { conversationId: id, userId: uid } } });
   if (!member) return NextResponse.json({ error: "No tienes acceso a esta conversación." }, { status: 403 });
   const { conversation, other } = await getConversation(id, uid);
-  const origin = req.nextUrl.origin;
+  const origin = publicOrigin(req);
   await db.conversationMember.updateMany({ where: { conversationId: id, userId: uid }, data: { lastReadAt: new Date() } });
   const last = conversation.messages.at(-1);
   if (last && (!member.lastReadAt || member.lastReadAt < last.createdAt)) clearLocalCache();
