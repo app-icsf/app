@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getProgramRoute } from "@/lib/data";
-import { mobileCan, readMobileUser } from "@/lib/mobile-auth";
+import { absoluteUrl, mobileCan, publicOrigin, readMobileUser } from "@/lib/mobile-auth";
 
 export async function GET(req: NextRequest) {
   const uid = await readMobileUser(req.headers.get("authorization"));
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
       description: enrollment.program.description,
       cohort: enrollment.cohort?.name ?? null,
       pendingEvidence: enrollment.submissions.some((s) => s.status === "PENDING"),
-      tutor: enrollment.tutor ? { userId: enrollment.tutorId, name: enrollment.tutor.name } : null,
+      tutor: enrollment.tutor ? { userId: enrollment.tutorId, name: enrollment.tutor.name, avatarUrl: absoluteUrl(publicOrigin(req), enrollment.tutor.profile?.avatarUrl) } : null,
       modules: enrollment.program.modules.map((m) => ({
         title: m.title,
         summary: m.summary,

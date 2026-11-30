@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { getAcademyHome, getAchievementsHome, getCredential, getEditCatalogs, getIncomingConnections, getMyProfile } from "@/lib/data";
 import { clearLocalCache } from "@/lib/local-cache";
 import { resolvePlace } from "@/lib/places";
-import { readMobileUser, publicOrigin } from "@/lib/mobile-auth";
+import { absoluteUrl, readMobileUser, publicOrigin } from "@/lib/mobile-auth";
 
 const profileBody = z.object({
   name: z.string().trim().min(1).max(120),
@@ -55,6 +55,7 @@ export async function GET(req: NextRequest) {
       id: item.id,
       name: item.from.user.name,
       title: item.from.title,
+      avatarUrl: absoluteUrl(origin, item.from.avatarUrl),
       slug: item.from.slug,
     })),
     academy: academy.enrollment

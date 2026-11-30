@@ -34,6 +34,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
       ? {
           name: other.name,
           slug: other.profile?.slug ?? null,
+          title: other.profile?.title ?? null,
+          city: other.profile?.city ?? null,
           avatarUrl: other.profile?.avatarUrl ? new URL(other.profile.avatarUrl, origin).toString() : null,
         }
       : null,
@@ -42,6 +44,10 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
       body: msg.body,
       kind: msg.kind,
       attachmentName: msg.attachmentName,
+      attachmentSize: msg.attachmentSize,
+      durationSec: msg.durationSec,
+      read: !!msg.readAt,
+      reactions: [...new Set(msg.reactions.map((r) => r.emoji))],
       attachmentUrl: abs(origin, msg.attachmentUrl),
       createdAt: msg.createdAt.toISOString(),
       mine: msg.senderId === uid,

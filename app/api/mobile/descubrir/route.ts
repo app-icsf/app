@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDiscoverPage } from "@/lib/data";
+import { countActiveThisWeek, getDiscoverPage } from "@/lib/data";
 import { readMobileUser, publicOrigin } from "@/lib/mobile-auth";
 
 export async function GET(req: NextRequest) {
@@ -12,8 +12,11 @@ export async function GET(req: NextRequest) {
   const origin = publicOrigin(req);
   return NextResponse.json({
     nextOffset: page.nextOffset,
+    activeThisWeek: await countActiveThisWeek(),
     profiles: page.profiles.map((profile) => ({
       slug: profile.slug,
+      tier: profile.tier?.name ?? null,
+      tierColor: profile.tier?.colorKey ?? null,
       name: profile.user.name,
       title: profile.title,
       city: profile.city,

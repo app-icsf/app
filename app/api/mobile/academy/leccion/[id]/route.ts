@@ -19,7 +19,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
     module: lesson.module.title,
     summary: lesson.summary,
     videoUrl: absoluteUrl(origin, lesson.videoUrl),
-    instructor: instructor ? { name: instructor.user.name, title: instructor.title } : null,
+    instructor: instructor ? { name: instructor.user.name, title: instructor.title, avatarUrl: absoluteUrl(origin, instructor.avatarUrl) } : null,
     downloads: lesson.downloads.map((d) => ({ title: d.title, kind: d.kind, url: absoluteUrl(origin, d.url) })),
     completed: !!myProgress?.completedAt,
     discussions: lesson.discussions.map((d) => ({ authorName: d.author.name, body: d.body, replies: d._count.replies })),

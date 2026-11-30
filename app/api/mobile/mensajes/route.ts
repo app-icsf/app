@@ -23,6 +23,7 @@ export async function GET(req: NextRequest) {
               slug: other.profile?.slug ?? null,
               avatarUrl: other.profile?.avatarUrl ? new URL(other.profile.avatarUrl, origin).toString() : null,
               tier: other.profile?.tier?.name ?? null,
+              tierColor: other.profile?.tier?.colorKey ?? null,
             }
           : null,
         lastMessage: last

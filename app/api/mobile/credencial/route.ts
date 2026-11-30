@@ -1,3 +1,4 @@
+import { readSocials, SOCIAL_LABEL } from "@/lib/socials";
 import QRCode from "qrcode";
 import { NextRequest, NextResponse } from "next/server";
 import { getCredential } from "@/lib/data";
@@ -40,6 +41,7 @@ export async function GET(req: NextRequest) {
       verifyCode: credential.verifyCode,
       verifyUrl,
       qrDataUrl,
+      socials: readSocials(profile?.socials).map((link) => ({ ...link, label: SOCIAL_LABEL[link.network] })),
       competencies: credential.competencies.map((item) => item.competency.name),
     },
   });
