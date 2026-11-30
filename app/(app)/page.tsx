@@ -47,18 +47,12 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-space-xs flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-honor-amber-soft text-on-tertiary-container font-label-sm text-label-sm shadow-sm">
-                <span className="material-symbols-outlined filled text-[15px] text-ambassador-gold">military_tech</span>
-                {me.title ?? me.tier?.name ?? "Miembro ICSF"} • Miembro Acreditado
+            {credential && (
+              <span className="self-start inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+                <span className="material-symbols-outlined text-[13px]">fingerprint</span>
+                {credential.number}
               </span>
-              {credential && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
-                  <span className="material-symbols-outlined text-[13px]">fingerprint</span>
-                  {credential.number}
-                </span>
-              )}
-            </div>
+            )}
           </section>
 
           <section className="px-margin py-space-sm">
