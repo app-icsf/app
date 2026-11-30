@@ -6,7 +6,7 @@ import { clearLocalCache } from "@/lib/local-cache";
 import { notify } from "@/lib/notify";
 import { slugify } from "@/lib/slug";
 import { moderateText, REVIEW_NOTICE } from "@/lib/openai";
-import { notifyQuestion, questionCommunityId } from "@/lib/community";
+import { notifyQuestion, notifyReply, questionCommunityId, replyTarget } from "@/lib/community";
 import { mobileCan, readMobileUser } from "@/lib/mobile-auth";
 
 export const maxDuration = 60;
@@ -20,6 +20,7 @@ const body = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("responderConexion"), connectionId: id, accept: z.boolean() }),
   z.object({ accion: z.literal("reaccionar"), postId: id, emoji: z.enum(["👏", "💡", "🔥", "🎯", "🙌"]) }),
   z.object({ accion: z.literal("muro"), communityId: id, body: text(4000) }),
+  z.object({ accion: z.literal("responder"), postId: id, body: text(4000) }),
   z.object({ accion: z.literal("proponerGrupo"), name: text(120), description: z.string().trim().max(1000).optional() }),
   z.object({ accion: z.literal("felicitar"), slug: id }),
   z.object({ accion: z.literal("preguntar"), body: text(280), communityId: z.string().optional(), scopeId: z.string().optional(), topicIds: z.array(id).max(10).optional() }),
@@ -82,6 +83,20 @@ async function run(uid: string, input: z.infer<typeof body>): Promise<Record<str
       const review = mod.decision === "review";
       await db.post.create({ data: { communityId: input.communityId, authorId: uid, kind: "CHAPTER_WALL", body: input.body, moderation: review ? "REVIEW" : "PUBLISHED" } });
       if (review) await sendToReview(uid, input.body);
+      return { notice: review ? REVIEW_NOTICE : null };
+    }
+    case "responder": {
+      await need("community.post");
+      const parent = await replyTarget(uid, input.postId);
+      if (!parent) throw new Rejected("Únete a la comunidad para responder.", 403);
+      const mod = await moderateText(input.body);
+      if (mod.decision === "clarify") throw new Rejected(mod.notice ?? "Reformula la respuesta.");
+      const review = mod.decision === "review";
+      const reply = await db.post.create({
+        data: { communityId: parent.communityId, parentId: parent.id, authorId: uid, kind: "REPLY", body: input.body, moderation: review ? "REVIEW" : "PUBLISHED" },
+      });
+      if (review) await sendToReview(uid, input.body);
+      else await notifyReply(reply);
       return { notice: review ? REVIEW_NOTICE : null };
     }
     case "proponerGrupo": {

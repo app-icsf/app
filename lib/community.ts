@@ -64,6 +64,37 @@ export async function notifyQuestion(post: { authorId: string; communityId: stri
   });
 }
 
+/** Avisa a quien escribió la publicación de que le respondieron. */
+export async function notifyReply(reply: { authorId: string; parentId: string | null; body: string }) {
+  if (!reply.parentId) return;
+  const parent = await db.post.findUnique({ where: { id: reply.parentId }, include: { community: true } });
+  if (!parent || parent.authorId === reply.authorId) return;
+  const author = await db.user.findUnique({ where: { id: reply.authorId }, select: { name: true } });
+  await db.notification.create({
+    data: {
+      userId: parent.authorId,
+      type: "COMMUNITY",
+      title: `${author?.name ?? "Un miembro"} te respondió${parent.community ? ` en ${parent.community.name}` : ""}`,
+      body: reply.body.slice(0, 160),
+      link: parent.community ? `/comunidad/${parent.community.slug}` : `/preguntar/${parent.id}`,
+    },
+  });
+}
+
+/**
+ * La publicación a la que se puede responder: publicada, de primer nivel y en un espacio
+ * donde el miembro participa (la general es de todos). null si no puede.
+ */
+export async function replyTarget(userId: string, postId: string) {
+  const parent = await db.post.findFirst({
+    where: { id: postId, parentId: null, moderation: "PUBLISHED", communityId: { not: null } },
+    include: { community: { include: { members: { where: { userId }, select: { userId: true } } } } },
+  });
+  if (!parent?.community) return null;
+  const allowed = parent.community.kind === "GENERAL" || parent.authorId === userId || parent.community.members.length > 0;
+  return allowed ? parent : null;
+}
+
 /** Mensajes de otros miembros publicados desde la última visita. */
 export function unreadInCommunity(communityId: string, userId: string, lastReadAt: Date | null) {
   return db.post.count({

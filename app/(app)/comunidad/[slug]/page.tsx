@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/session";
 import { getChapterWall } from "@/lib/data";
 import { markCommunityRead } from "@/lib/community";
-import { joinCommunity, postToChapterWall, reactToPost } from "@/lib/actions";
+import { joinCommunity, postToChapterWall, reactToPost, replyToPost } from "@/lib/actions";
 import DetailHeader from "@/components/DetailHeader";
 import Avatar from "@/components/Avatar";
 import TierBadge from "@/components/TierBadge";
@@ -103,6 +103,18 @@ export default async function ComunidadDetalle({ params, searchParams }: { param
                   )}
                   <p className="text-body-md text-on-surface mt-1.5 leading-relaxed">{p.body}</p>
                   <Reactions post={p} />
+                  {(isMember || community.kind === "GENERAL" || p.authorId === user.id) && p.moderation === "PUBLISHED" && (
+                    <details className="mt-2 group">
+                      <summary className="list-none cursor-pointer inline-flex items-center gap-1 min-h-[32px] text-label-md font-label-md text-secondary">
+                        <span className="material-symbols-outlined text-[16px]">reply</span>Responder
+                      </summary>
+                      <form action={async (fd: FormData) => { "use server"; await replyToPost(p.id, String(fd.get("body") ?? ""), path); }} className="mt-2 flex items-end gap-2">
+                        <textarea name="body" required maxLength={4000} rows={2} aria-label={`Respuesta a ${p.author.name}`} placeholder={`Responde a ${p.author.name.split(" ")[0]}…`}
+                          className="flex-1 rounded-lg border border-border-subtle bg-surface-container-lowest p-2 text-body-sm text-on-surface" />
+                        <button className="shrink-0 h-10 px-3 rounded-lg bg-primary-container text-on-primary text-label-md font-label-md">Enviar</button>
+                      </form>
+                    </details>
+                  )}
                   {p.replies.length > 0 && (
                     <div className="mt-3 pl-4 border-l-2 border-border-subtle space-y-3">
                       {p.replies.map((r) => (

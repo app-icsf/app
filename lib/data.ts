@@ -96,7 +96,7 @@ export async function getChapterWall(slug: string, userId: string) {
     include: {
       author: { include: { profile: { include: { tier: true } } } },
       reactions: { include: { user: { select: { name: true } } } },
-      replies: { orderBy: { createdAt: "asc" }, include: { author: { include: { profile: { include: { tier: true } } } }, reactions: { include: { user: { select: { name: true } } } } } },
+      replies: { where: { OR: [{ moderation: "PUBLISHED" }, { moderation: "REVIEW", authorId: userId }] }, orderBy: { createdAt: "asc" }, include: { author: { include: { profile: { include: { tier: true } } } }, reactions: { include: { user: { select: { name: true } } } } } },
     },
   });
   return { community, chapter, posts, isMember: community.members.length > 0 };
@@ -302,7 +302,7 @@ export async function getQuestion(id: string) {
     include: {
       author: true,
       topics: { include: { topic: true } },
-      replies: { orderBy: { createdAt: "asc" }, include: { author: true } },
+      replies: { where: { moderation: "PUBLISHED" }, orderBy: { createdAt: "asc" }, include: { author: true } },
     },
   }));
 }

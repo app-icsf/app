@@ -10,7 +10,7 @@ import type { PermissionKey } from "./constants";
 import { slugify } from "./slug";
 import { resolvePlace } from "./places";
 import { moderateText, REVIEW_NOTICE } from "./openai";
-import { notifyQuestion, questionCommunityId } from "./community";
+import { notifyQuestion, notifyReply, questionCommunityId, replyTarget } from "./community";
 
 async function revalidate(path: string) {
   clearLocalCache();
@@ -118,6 +118,26 @@ export async function postToChapterWall(communityId: string, body: string, path:
     await sendToReview(me.id, body);
     redirect(`${path}?estado=revision`);
   }
+  await revalidate(path);
+}
+
+export async function replyToPost(postId: string, body: string, path: string) {
+  const me = await requirePermission("community.post");
+  const text = body.trim().slice(0, 4000);
+  if (!text) return;
+  const parent = await replyTarget(me.id, postId);
+  if (!parent) redirect(`${path}?aviso=${encodeURIComponent("Únete a la comunidad para responder.")}`);
+  const mod = await moderateText(text);
+  if (mod.decision === "clarify") redirect(`${path}?aviso=${encodeURIComponent(mod.notice ?? "Reformula la respuesta.")}`);
+  const reply = await db.post.create({
+    data: { communityId: parent.communityId, parentId: parent.id, authorId: me.id, kind: "REPLY", body: text, moderation: mod.decision === "review" ? "REVIEW" : "PUBLISHED" },
+  });
+  if (mod.decision === "review") {
+    await sendToReview(me.id, text);
+    await revalidate(path);
+    redirect(`${path}?estado=revision`);
+  }
+  await notifyReply(reply);
   await revalidate(path);
 }
 

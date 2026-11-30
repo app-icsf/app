@@ -8,7 +8,7 @@ import { requirePermission } from "./session";
 import { audit, notify } from "./notify";
 import { slugify, unlockExplorador } from "./slug";
 import { resolvePlace } from "./places";
-import { notifyQuestion } from "./community";
+import { notifyQuestion, notifyReply } from "./community";
 
 function revalidateAdmin() {
   clearLocalCache();
@@ -211,6 +211,7 @@ export async function adminResolveReview(postId: string, approve: boolean) {
     post.community?.slug ? `/comunidad/${post.community.slug}` : "/comunidad",
   );
   if (approve && post.kind === "QUESTION") await notifyQuestion(post);
+  if (approve && post.parentId) await notifyReply(post);
   await audit(me.id, approve ? "post.approve" : "post.reject", postId);
   revalidateAdmin();
   revalidatePath("/");
