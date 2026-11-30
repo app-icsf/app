@@ -5,7 +5,7 @@ import { getMyProfile } from "@/lib/data";
 import { clearLocalCache } from "@/lib/local-cache";
 import { notify } from "@/lib/notify";
 import { slugify } from "@/lib/slug";
-import { assistQuestion, assistantUserId, moderateText, REVIEW_NOTICE } from "@/lib/openai";
+import { moderateText, REVIEW_NOTICE } from "@/lib/openai";
 import { mobileCan, readMobileUser } from "@/lib/mobile-auth";
 
 export const maxDuration = 60;
@@ -106,25 +106,16 @@ async function run(uid: string, input: z.infer<typeof body>): Promise<Record<str
       const scopeId = input.scopeId || undefined;
       const gate = await moderateText(input.body);
       if (gate.decision === "clarify") throw new Rejected(gate.notice ?? "Reformula la pregunta para publicarla.");
+      const communityId = (await db.community.findFirst({ where: { kind: "GENERAL" }, select: { id: true } }))?.id;
       if (gate.decision === "review") {
-        await db.post.create({ data: { authorId: uid, kind: "QUESTION", body: input.body, scopeId, moderation: "REVIEW" } });
+        await db.post.create({ data: { authorId: uid, kind: "QUESTION", body: input.body, scopeId, communityId, moderation: "REVIEW" } });
         await sendToReview(uid, input.body);
         return { notice: REVIEW_NOTICE };
       }
-      const catalog = await db.topic.findMany({ select: { id: true, name: true } });
-      const ai = await assistQuestion(input.body, catalog.map((t) => t.name));
-      const post = await db.post.create({ data: { authorId: uid, kind: "QUESTION", body: input.body, scopeId } });
-      const chosen = new Set(input.topicIds ?? []);
-      for (const name of ai?.topics ?? []) {
-        const hit = catalog.find((t) => t.name.toLowerCase() === name.toLowerCase());
-        if (hit) chosen.add(hit.id);
-      }
-      for (const topicId of chosen) {
+      const post = await db.post.create({ data: { authorId: uid, kind: "QUESTION", body: input.body, scopeId, communityId } });
+      const catalog = await db.topic.findMany({ select: { id: true } });
+      for (const topicId of new Set(input.topicIds ?? [])) {
         if (catalog.some((t) => t.id === topicId)) await db.postTopic.create({ data: { postId: post.id, topicId } });
-      }
-      if (ai?.answer) {
-        const botId = await assistantUserId();
-        if (botId) await db.post.create({ data: { authorId: botId, kind: "QUESTION", parentId: post.id, body: ai.answer } });
       }
       return { id: post.id };
     }

@@ -9,7 +9,7 @@ import { notify } from "./notify";
 import type { PermissionKey } from "./constants";
 import { slugify } from "./slug";
 import { resolvePlace } from "./places";
-import { assistQuestion, assistantUserId, moderateText, REVIEW_NOTICE } from "./openai";
+import { moderateText, REVIEW_NOTICE } from "./openai";
 
 async function revalidate(path: string) {
   clearLocalCache();
@@ -266,27 +266,16 @@ export async function postQuestion(formData: FormData, path: string) {
   if (!body) return { error: "Escribe una pregunta." };
   const gate = await moderateText(body);
   if (gate.decision === "clarify") return { error: gate.notice || "Reformula la pregunta para publicarla." };
+  // La pregunta se publica en el muro de la comunidad general para que otros miembros la vean.
+  const communityId = (await db.community.findFirst({ where: { kind: "GENERAL" }, select: { id: true } }))?.id;
   if (gate.decision === "review") {
-    await db.post.create({ data: { authorId: me.id, kind: "QUESTION", body, scopeId, moderation: "REVIEW" } });
+    await db.post.create({ data: { authorId: me.id, kind: "QUESTION", body, scopeId, communityId, moderation: "REVIEW" } });
     await sendToReview(me.id, body);
     await revalidate(path);
     return { review: true as const };
   }
-  const catalog = await db.topic.findMany({ select: { id: true, name: true } });
-  const ai = await assistQuestion(body, catalog.map((t) => t.name));
-  const post = await db.post.create({ data: { authorId: me.id, kind: "QUESTION", body, scopeId } });
-  const chosen = new Set(topicIds.filter(Boolean));
-  for (const name of ai?.topics ?? []) {
-    const hit = catalog.find((t) => t.name.toLowerCase() === name.toLowerCase());
-    if (hit) chosen.add(hit.id);
-  }
-  for (const topicId of chosen) await db.postTopic.create({ data: { postId: post.id, topicId } });
-  if (ai?.answer) {
-    const botId = await assistantUserId();
-    if (botId) {
-      await db.post.create({ data: { authorId: botId, kind: "QUESTION", parentId: post.id, body: ai.answer } });
-    }
-  }
+  const post = await db.post.create({ data: { authorId: me.id, kind: "QUESTION", body, scopeId, communityId } });
+  for (const topicId of new Set(topicIds.filter(Boolean))) await db.postTopic.create({ data: { postId: post.id, topicId } });
   await revalidate(path);
   revalidatePath("/comunidad");
   return { id: post.id };

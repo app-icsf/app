@@ -1,7 +1,6 @@
 import { requireUser } from "@/lib/session";
 import { getQuestionCatalog } from "@/lib/data";
 import { postQuestion } from "@/lib/actions";
-import { openaiConfigured } from "@/lib/openai";
 import { redirect } from "next/navigation";
 import DetailHeader from "@/components/DetailHeader";
 import Pill from "@/components/Pill";
@@ -28,7 +27,7 @@ export default async function Preguntar({ searchParams }: { searchParams: Promis
         <Pill tone="secondary"><span className="w-1.5 h-1.5 rounded-full bg-secondary" />Red Global Activa</Pill>
         <div>
           <h1 className="font-headline-md text-headline-md text-on-surface">Pregunta a la comunidad</h1>
-          <p className="text-body-md text-body-md text-on-surface-variant mt-1">El asistente ICSF responde al momento. La comunidad sigue viendo la pregunta.</p>
+          <p className="text-body-md text-body-md text-on-surface-variant mt-1">Tu pregunta se publica en la comunidad general de ICSF.</p>
         </div>
 
         {aviso && <p role="alert" className="rounded-lg bg-honor-amber-soft text-on-tertiary-container text-body-sm p-3">{aviso}</p>}
@@ -60,7 +59,7 @@ export default async function Preguntar({ searchParams }: { searchParams: Promis
 
           <button className="w-full h-12 rounded-lg bg-secondary text-on-secondary font-label-lg text-label-lg">Publicar pregunta</button>
           <p className="text-center text-body-sm text-body-sm text-outline">
-            {openaiConfigured() ? "Respuesta inmediata del asistente, revisada por la comunidad." : "Configura OPENAI_API_KEY para la respuesta inmediata."} Visible según el código ético ICSF.
+            Visible según el código ético ICSF.
           </p>
         </form>
       </main>

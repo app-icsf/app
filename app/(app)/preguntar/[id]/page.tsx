@@ -41,7 +41,7 @@ export default async function PreguntaDetalle({ params }: { params: Promise<{ id
         })}
 
         {question.replies.length === 0 && (
-          <p className="text-body-sm text-on-surface-variant">La pregunta ya está en la comunidad. Aún no hay respuesta del asistente.</p>
+          <p className="text-body-sm text-on-surface-variant">La pregunta ya está en la comunidad. Aún no hay respuesta.</p>
         )}
 
         <Link href="/comunidad" className="h-12 w-full rounded-xl bg-surface-container text-on-surface font-label-md flex items-center justify-center">Volver a comunidad</Link>

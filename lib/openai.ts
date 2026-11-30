@@ -1,15 +1,9 @@
-import { db } from "./db";
-
 export const ASSISTANT_EMAIL = "asistente@icsf.local";
 
 type ChatResult = Record<string, unknown> | null;
 
 function model() {
   return process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini";
-}
-
-export function openaiConfigured() {
-  return !!process.env.OPENAI_API_KEY?.trim();
 }
 
 async function chatJson(system: string, user: string): Promise<ChatResult> {
@@ -67,36 +61,4 @@ En review, notice puede ir vacío.`,
   const notice = String(parsed.notice ?? "").trim().slice(0, 240);
   if (decision === "review") return { decision: "review", notice: REVIEW_NOTICE };
   return { decision: "clarify", notice: notice || "Reformula el texto: no puede publicarse así." };
-}
-
-export type QuestionAssist = {
-  topics: string[];
-  answer?: string;
-};
-
-export async function assistQuestion(body: string, topicNames: string[]): Promise<QuestionAssist | null> {
-  const parsed = await chatJson(
-    `Eres el asistente de la International Coaching & Speaker Federation (ICSF). Responde solo JSON {"topics":[],"answer":""}.
-La pregunta ya pasó el filtro: no la rechaces ni la juzgues. Interpreta con buena voluntad las faltas de ortografía y las frases cortas o informales. Si aun así falta contexto, answer pide con amabilidad el detalle que falta. Si el tema es delicado (maltrato, violencia, duelo), responde con cuidado, sin detalles gráficos.
-answer son 2 a 4 frases en español, prácticas para coaches o speakers, sin inventar políticas, cifras ni credenciales oficiales. Cierra diciendo que la comunidad también puede responder. topics: máximo 2 nombres EXACTOS de esta lista, o vacío: ${topicNames.join(" | ")}.`,
-    body.slice(0, 280),
-  );
-  if (!parsed) return null;
-  const topics = Array.isArray(parsed.topics) ? parsed.topics.map((t) => String(t)) : [];
-  const answer = String(parsed.answer ?? "").trim();
-  return {
-    topics,
-    answer: answer || undefined,
-  };
-}
-
-export async function assistantUserId() {
-  const role = await db.role.findUnique({ where: { key: "member" } });
-  if (!role) return null;
-  const user = await db.user.upsert({
-    where: { email: ASSISTANT_EMAIL },
-    update: { name: "Asistente ICSF", status: "ACTIVE" },
-    create: { email: ASSISTANT_EMAIL, name: "Asistente ICSF", roleId: role.id, status: "ACTIVE" },
-  });
-  return user.id;
 }
