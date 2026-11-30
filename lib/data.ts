@@ -3,6 +3,7 @@
 // `cache()` de React solo deduplica dentro del mismo request.
 import { createHash } from "crypto";
 import { cache } from "react";
+import { applaudedBy } from "./applause";
 import { db } from "./db";
 import { hold, memo, sectionCache, TTL } from "./local-cache";
 import { resolvePlace } from "./places";
@@ -57,7 +58,8 @@ export async function getHomeFeed(userId: string) {
   const mmdd = `${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const birthdayToday = birthdays.find((b) => b.birthday === mmdd);
   const myRsvp = event ? await db.eventRsvp.findUnique({ where: { eventId_userId: { eventId: event.id, userId } } }) : null;
-  return { me, birthdayToday, newMember: newMembers[0] ?? null, publication, threads, event, myRsvp, suggestion, unreadNotifications: notifCount, agenda, academy, memberCount, credential, unlockCount, goingCount };
+  const applauded = await applaudedBy(me.slug, newMembers.map((m) => m.id));
+  return { me, birthdayToday, newMembers: newMembers.map((m) => ({ ...m, applauded: applauded.has(m.id) })), publication, threads, event, myRsvp, suggestion, unreadNotifications: notifCount, agenda, academy, memberCount, credential, unlockCount, goingCount };
   });
 }
 

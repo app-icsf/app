@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const feed = await getHomeFeed(uid);
   const origin = publicOrigin(req);
-  const { me, birthdayToday, newMember, publication, threads, event, myRsvp, suggestion, unreadNotifications, agenda, academy, memberCount, credential, unlockCount, goingCount } = feed;
+  const { me, birthdayToday, newMembers = [], publication, threads, event, myRsvp, suggestion, unreadNotifications, agenda, academy, memberCount, credential, unlockCount, goingCount } = feed;
   return NextResponse.json({
     me: {
       name: me.user.name,
@@ -35,13 +35,16 @@ export async function GET(req: NextRequest) {
     birthdayToday: birthdayToday
       ? { name: birthdayToday.user.name, slug: birthdayToday.slug, avatarUrl: abs(origin, birthdayToday.avatarUrl) }
       : null,
-    newMember: newMember
-      ? {
-          name: newMember.name,
-          slug: newMember.profile?.slug ?? null,
-          city: newMember.profile?.city ?? null,
-          avatarUrl: abs(origin, newMember.profile?.avatarUrl),
-        }
+    newMembers: newMembers.map((m) => ({
+      name: m.name,
+      slug: m.profile?.slug ?? null,
+      city: m.profile?.city ?? null,
+      avatarUrl: abs(origin, m.profile?.avatarUrl),
+      applauded: m.applauded,
+    })),
+    // Los APK anteriores solo muestran uno.
+    newMember: newMembers[0]
+      ? { name: newMembers[0].name, slug: newMembers[0].profile?.slug ?? null, city: newMembers[0].profile?.city ?? null, avatarUrl: abs(origin, newMembers[0].profile?.avatarUrl) }
       : null,
     publication: publication ? { title: publication.title, body: publication.body, authorName: publication.author.name } : null,
     threads: threads.map((thread) => ({

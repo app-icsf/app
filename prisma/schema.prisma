@@ -124,7 +124,7 @@ model Notification {
   id        String    @id @default(cuid())
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type      String // BIRTHDAY | NEW_MEMBER | EVENT_REMINDER | MESSAGE | ACHIEVEMENT | CREDENTIAL | COMMUNITY
+  type      String // BIRTHDAY | NEW_MEMBER | EVENT_REMINDER | MESSAGE | ACHIEVEMENT | CREDENTIAL | COMMUNITY | EVENT_CHANGE | APPLAUSE
   title     String
   body      String?
   link      String? // ruta interna, p.ej. /eventos

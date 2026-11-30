@@ -5,6 +5,7 @@ import { celebrate, toggleRsvp } from "@/lib/actions";
 import RootHeader from "@/components/RootHeader";
 import Avatar from "@/components/Avatar";
 import TierBadge from "@/components/TierBadge";
+import ApplauseButton from "@/components/ApplauseButton";
 import Highlight, { roundAction } from "@/components/Highlight";
 import ProgressBar from "@/components/ProgressBar";
 import { timeAgo, dayMonth, clockTime } from "@/lib/format";
@@ -13,13 +14,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const user = await requireUser();
   const { error } = await searchParams;
   const {
-    me, birthdayToday, newMember, publication, threads, event, myRsvp, suggestion,
+    me, birthdayToday, newMembers = [], publication, threads, event, myRsvp, suggestion,
     academy, agenda, memberCount, credential, unlockCount, goingCount,
   } = await getHomeFeed(user.id);
   const first = (me.user.name ?? user.name ?? "").split(" ")[0] || "colega";
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches";
-  const hoyCards = [birthdayToday, newMember, publication].filter(Boolean);
+  const hoyCards = [birthdayToday, ...newMembers, publication].filter(Boolean);
   const { enrollment, progressPct, nextModule, doneModules, totalModules } = academy;
   const liveEvent = event;
 
@@ -159,11 +160,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                   <form action={async () => { "use server"; await celebrate(birthdayToday.userId, "/"); }}><button aria-label="Felicitar" className={roundAction}><span className="material-symbols-outlined text-[22px]">celebration</span></button></form>
                 </Highlight>
               )}
-              {newMember && (
-                <Highlight icon="workspace_premium" kicker="Hito de la red" place={newMember.profile?.city} title={`${newMember.name} se unió a la federación`} subtitle={`¡Dale la bienvenida a ${newMember.name.split(" ")[0]}!`}>
-                  <Link aria-label="Dar bienvenida" href={newMember.profile ? `/miembros/${newMember.profile.slug}` : "/descubrir"} className={roundAction}><span className="material-symbols-outlined text-[22px]">waving_hand</span></Link>
+              {newMembers.map((m) => (
+                <Highlight key={m.id} icon="workspace_premium" kicker="Hito de la red" place={m.profile?.city} title={`${m.name} se unió a la federación`} subtitle={`¡Dale la bienvenida a ${m.name.split(" ")[0]}!`}>
+                  {m.profile && <ApplauseButton name={m.name} slug={m.profile.slug} avatarUrl={m.profile.avatarUrl} applauded={m.applauded} />}
                 </Highlight>
-              )}
+              ))}
               {publication && (
                 <Highlight icon="campaign" kicker="Publicación" place={null} title={publication.title ?? publication.body} subtitle={publication.author.name}>
                   <Link aria-label="Ver publicación" href="/comunidad" className={roundAction}><span className="material-symbols-outlined text-[22px]">arrow_forward</span></Link>

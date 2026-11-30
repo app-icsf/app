@@ -42,7 +42,7 @@ async function accessToken(sa: Account) {
   return cached.token;
 }
 
-type Push = { title: string; body?: string | null; link?: string | null };
+type Push = { title: string; body?: string | null; link?: string | null; data?: Record<string, string> };
 
 async function deliver(sa: Account, userIds: string[], push: Push) {
   const devices = await db.deviceToken.findMany({ where: { userId: { in: userIds }, platform: "android" }, select: { token: true } });
@@ -60,7 +60,7 @@ async function deliver(sa: Account, userIds: string[], push: Push) {
             message: {
               token,
               notification: { title: push.title, ...(push.body ? { body: push.body } : {}) },
-              data: { link: push.link ?? "/notificaciones" },
+              data: { ...push.data, link: push.link ?? "/notificaciones" },
               android: { priority: "HIGH" },
             },
           }),

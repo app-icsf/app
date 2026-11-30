@@ -6,7 +6,7 @@ import DetailHeader from "@/components/DetailHeader";
 import EmptyState from "@/components/EmptyState";
 import { timeAgo } from "@/lib/format";
 
-const ICONS: Record<string, string> = { BIRTHDAY: "cake", NEW_MEMBER: "person_add", EVENT_REMINDER: "event", MESSAGE: "chat_bubble", ACHIEVEMENT: "military_tech", CREDENTIAL: "workspace_premium", COMMUNITY: "forum" };
+const ICONS: Record<string, string> = { BIRTHDAY: "cake", NEW_MEMBER: "person_add", EVENT_REMINDER: "event", MESSAGE: "chat_bubble", ACHIEVEMENT: "military_tech", CREDENTIAL: "workspace_premium", COMMUNITY: "forum", APPLAUSE: "waving_hand" };
 
 export default async function Notificaciones() {
   const user = await requireUser();

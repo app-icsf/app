@@ -34,3 +34,10 @@ header.wide, nav.wide { left: 0 !important; transform: none !important; max-widt
   box-shadow: 0 0 0 3px #fff, 0 6px 16px rgba(14, 28, 47, 0.28);
 }
 .icsf-pin.is-active { background: #0048e1; box-shadow: 0 0 0 4px #dce1ff, 0 6px 16px rgba(0, 72, 225, 0.35); }
+
+/* Aplausos de bienvenida */
+@keyframes clap-hands { 0%, 100% { transform: scale(1) rotate(0deg); } 25% { transform: scale(1.18) rotate(-9deg); } 50% { transform: scale(0.94) rotate(0deg); } 75% { transform: scale(1.18) rotate(9deg); } }
+@keyframes clap-bit { 0% { opacity: 0; transform: rotate(var(--a)) translateY(-28px) rotate(calc(var(--a) * -1)) scale(0.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-88px) rotate(calc(var(--a) * -1)) scale(1.1); } }
+.clap-hands { display: inline-block; animation: clap-hands 0.7s ease-in-out infinite; }
+.clap-bit { animation: clap-bit 1.5s ease-out infinite both; }
+@media (prefers-reduced-motion: reduce) { .clap-hands, .clap-bit { animation: none; } .clap-bit { display: none; } }
