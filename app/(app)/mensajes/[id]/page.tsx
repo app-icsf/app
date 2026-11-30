@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/session";
 import { getConversation } from "@/lib/data";
 import { sendChatMessage, markConversationRead } from "@/lib/actions";
@@ -13,7 +14,10 @@ export default async function Chat({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   const user = await requireUser();
   const { conversation, other } = await getConversation(id, user.id);
-  await markConversationRead(id);
+  const member = conversation.members.find((m) => m.userId === user.id);
+  if (!member) notFound(); // solo quienes participan pueden leer la conversación
+  const last = conversation.messages.at(-1);
+  if (last && (!member.lastReadAt || member.lastReadAt < last.createdAt)) await markConversationRead(id);
   const title = conversation.title ?? other?.name ?? "Conversación";
   const path = `/mensajes/${id}`;
 

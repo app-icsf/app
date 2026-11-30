@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getMyProfile } from "@/lib/data";
-import { clearLocalCache } from "@/lib/local-cache";
+import { changedStable, clearLocalCache } from "@/lib/local-cache";
 import { notify } from "@/lib/notify";
 import { slugify } from "@/lib/slug";
 import { moderateText, REVIEW_NOTICE } from "@/lib/openai";
@@ -222,6 +222,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Revisa los datos e inténtalo de nuevo." }, { status: 400 });
   try {
     const result = await run(uid, parsed.data);
+    if (["completarLeccion", "inscribir", "viaje"].includes(parsed.data.accion)) changedStable();
     clearLocalCache();
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {

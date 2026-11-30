@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getAcademyHome, getAchievementsHome, getCredential, getEditCatalogs, getIncomingConnections, getMyProfile } from "@/lib/data";
-import { clearLocalCache } from "@/lib/local-cache";
+import { changedStable, clearLocalCache } from "@/lib/local-cache";
 import { resolvePlace } from "@/lib/places";
 import { absoluteUrl, readMobileUser, publicOrigin } from "@/lib/mobile-auth";
 
@@ -113,6 +113,7 @@ export async function POST(req: NextRequest) {
   if (topicIds.length) {
     await db.profileTopic.createMany({ data: topicIds.map((topicId) => ({ profileId: profile.id, topicId })) });
   }
+  changedStable();
   clearLocalCache();
   return NextResponse.json({ ok: true });
 }

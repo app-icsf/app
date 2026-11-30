@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { clearLocalCache } from "./local-cache";
+import { sendPush } from "./push";
+import { changedStable, clearLocalCache, touchUsers } from "./local-cache";
 import { redirect } from "next/navigation";
 import { db } from "./db";
 import { requirePermission, requireUser } from "./session";
@@ -102,6 +103,7 @@ async function sendToReview(authorId: string, excerpt: string) {
       link: "/admin/revision",
     })),
   });
+  sendPush(reviewers.map((r) => r.id), { title: "Texto en revisión", body, link: "/admin/revision" });
 }
 
 export async function postToChapterWall(communityId: string, body: string, path: string) {
@@ -201,12 +203,19 @@ export async function sendChatMessage(conversationId: string, body: string, path
   for (const o of others) {
     await notify(o.userId, "MESSAGE", `${me.name} te escribió`, body.trim().slice(0, 120), `/mensajes/${conversationId}`);
   }
-  await revalidate(path);
+  touchUsers([me.id, ...others.map((o) => o.userId)]);
+  revalidatePath(path);
 }
 
 export async function markConversationRead(conversationId: string) {
   const me = await requireUser();
+  const member = await db.conversationMember.findUnique({ where: { conversationId_userId: { conversationId, userId: me.id } } });
+  if (!member) return;
+  const unread = await db.message.count({ where: { conversationId, senderId: { not: me.id }, createdAt: { gt: member.lastReadAt ?? new Date(0) } } });
+  if (!unread) return;
   await db.conversationMember.updateMany({ where: { conversationId, userId: me.id }, data: { lastReadAt: new Date() } });
+  const members = await db.conversationMember.findMany({ where: { conversationId }, select: { userId: true } });
+  touchUsers(members.map((m) => m.userId));
 }
 
 export async function markLessonComplete(lessonId: string, path: string) {
@@ -233,6 +242,7 @@ export async function markLessonComplete(lessonId: string, path: string) {
       });
     }
   }
+  changedStable();
   await revalidate(path);
 }
 
@@ -251,6 +261,7 @@ export async function enrollInProgram(programId: string, path: string) {
       create: { enrollmentId: enrollment.id, moduleId: m.id, status: i === 0 ? "IN_PROGRESS" : "LOCKED" },
     });
   }
+  changedStable();
   await revalidate(path);
   redirect("/academy/ruta");
 }
@@ -276,6 +287,7 @@ export async function submitTravelLog(formData: FormData, path: string) {
   for (const a of admins) {
     await notify(a.id, "COMMUNITY", "Nuevo registro de viaje", `${me.name} envió ${city}, ${country}`, "/admin/viajes");
   }
+  changedStable();
   await revalidate(path);
 }
 
@@ -311,8 +323,9 @@ export async function celebrate(profileUserId: string, path: string) {
 
 export async function markNotificationsRead(path: string) {
   const me = await requireUser();
-  await db.notification.updateMany({ where: { userId: me.id, readAt: null }, data: { readAt: new Date() } });
-  await revalidate(path);
+  const { count } = await db.notification.updateMany({ where: { userId: me.id, readAt: null }, data: { readAt: new Date() } });
+  if (count) touchUsers([me.id]);
+  revalidatePath(path);
 }
 
 export async function proposeEvent(formData: FormData, path: string) {
@@ -369,6 +382,7 @@ export async function updateMyProfile(formData: FormData) {
   const profile = await db.profile.findUniqueOrThrow({ where: { userId: me.id } });
   await db.profileTopic.deleteMany({ where: { profileId: profile.id } });
   for (const topicId of topicIds) await db.profileTopic.create({ data: { profileId: profile.id, topicId } });
+  changedStable();
   clearLocalCache();
   revalidatePath("/yo");
   revalidatePath("/yo/editar");

@@ -14,9 +14,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     `UID:${event.id}@icsf`,
     `DTSTAMP:${dt}`,
     `DTSTART:${dt}`,
+    `DTEND:${new Date(event.startsAt.getTime() + 3600000).toISOString().replace(/[-:]/g, "").split(".")[0]}Z`,
     `SUMMARY:${event.title.replace(/\n/g, " ")}`,
     event.location ? `LOCATION:${event.location}` : "",
-    event.description ? `DESCRIPTION:${event.description.replace(/\n/g, " ")}` : "",
+    // La referencia permite que la app encuentre y actualice esta entrada si el evento cambia.
+    `DESCRIPTION:${[event.description?.replace(/\r?\n/g, " "), `Ref. ICSF: ${event.id}`].filter(Boolean).join("\\n")}`,
     "END:VEVENT",
     "END:VCALENDAR",
   ]

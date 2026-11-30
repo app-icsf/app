@@ -1,9 +1,10 @@
 // Capa de datos: una función de lectura por pantalla. El resultado se guarda en `.cache/sections`
 // (ver docs/CACHE_LOCAL.md): la siguiente visita lee el archivo y no vuelve a consultar Postgres.
 // `cache()` de React solo deduplica dentro del mismo request.
+import { createHash } from "crypto";
 import { cache } from "react";
 import { db } from "./db";
-import { sectionCache, TTL } from "./local-cache";
+import { hold, memo, sectionCache, TTL } from "./local-cache";
 import { resolvePlace } from "./places";
 import { unreadInCommunity } from "./community";
 
@@ -41,8 +42,8 @@ export async function getHomeFeed(userId: string) {
     db.profile.findMany({ where: { userId: { not: userId }, user: publicDirectoryUser, birthday: { not: null } }, include: { user: true } }),
     db.user.findMany({ where: { id: { not: userId }, ...publicDirectoryUser, createdAt: { gte: new Date(Date.now() - 30 * 86400000) } }, orderBy: { createdAt: "desc" }, take: 3, include: { profile: true } }),
     db.post.findFirst({ where: { kind: "PUBLICATION", moderation: "PUBLISHED" }, orderBy: { createdAt: "desc" }, include: { author: true } }),
-    db.post.findMany({ where: { kind: "THREAD", parentId: null, moderation: "PUBLISHED" }, orderBy: { createdAt: "desc" }, take: 2, include: { author: { include: { profile: true } }, _count: { select: { replies: true } } } }),
-    db.event.findFirst({ where: { startsAt: { gte: new Date() } }, orderBy: { startsAt: "asc" }, include: { category: true, chapter: true, rsvps: { where: { status: { in: ["GOING", "INTERESTED"] } }, include: { user: { include: { profile: true } } }, take: 3 } } }),
+    db.post.findMany({ where: { kind: "THREAD", parentId: null, moderation: "PUBLISHED" }, orderBy: { createdAt: "desc" }, take: 2, include: { author: { include: { profile: { include: { tier: true } } } }, community: { select: { name: true } }, topics: { include: { topic: true }, take: 1 }, _count: { select: { replies: { where: { moderation: "PUBLISHED" } }, reactions: true } } } }),
+    db.event.findFirst({ where: { startsAt: { gte: new Date() } }, orderBy: { startsAt: "asc" }, include: { category: true, chapter: true, _count: { select: { rsvps: { where: { status: { in: ["GOING", "INTERESTED"] } } } } }, rsvps: { where: { status: { in: ["GOING", "INTERESTED"] } }, include: { user: { include: { profile: true } } }, take: 3 } } }),
     db.profile.findFirst({ where: { userId: { not: userId }, user: publicDirectoryUser, chapterId: me.chapterId, topics: { some: { topicId: { in: me.topics.map((t) => t.topicId) } } } }, include: { user: true, tier: true, topics: { include: { topic: true } } } }),
     db.notification.count({ where: { userId, readAt: null } }),
     db.event.findMany({ where: { startsAt: { gte: new Date() } }, orderBy: { startsAt: "asc" }, take: 3, include: { category: true } }),
@@ -130,7 +131,8 @@ export async function getMapData() {
 }
 
 export async function getMapPresence() {
-  return sectionCache("mapa-presencia", TTL.directory, async () => {
+  const { stamp } = await directory();
+  return sectionCache(`mapa-presencia-${stamp}`, TTL.directory, async () => {
   const profiles = await db.profile.findMany({
     where: { user: publicDirectoryUser, AND: [{ city: { not: null } }, { city: { not: "" } }] },
     select: { city: true, country: true, region: true, lat: true, lng: true },
@@ -160,29 +162,56 @@ export async function getChapterDetail(slug: string) {
 }
 
 // ── Descubrir ────────────────────────────────────────────────────────────
-function directoryRoster() {
-  return sectionCache("directorio-publico", TTL.directory, () =>
-    db.profile.findMany({
+/**
+ * Directorio en memoria con su huella. La huella sale del contenido: solo cambia si entra, sale o se
+ * edita un miembro (aunque sea por un script o desde Supabase), y sobrevive a un redespliegue.
+ * Se vuelve a leer como mucho cada 5 minutos, una vez para todos.
+ */
+function directory() {
+  return hold("directorio", 5 * 60 * 1000, async () => {
+    const roster = await db.profile.findMany({
       where: { user: publicDirectoryUser },
       select: {
         id: true,
         userId: true,
         slug: true,
         title: true,
+        bio: true,
+        quote: true,
         avatarUrl: true,
+        socials: true,
         city: true,
         country: true,
+        region: true,
         tier: true,
         user: { select: { name: true } },
-        topics: { select: { topicId: true, topic: { select: { name: true } } } },
+        topics: { select: { topicId: true, topic: { select: { name: true } } }, orderBy: { topicId: "asc" } },
       },
-      orderBy: { user: { name: "asc" } },
+      orderBy: [{ user: { name: "asc" } }, { id: "asc" }],
+    });
+    return { roster, stamp: fingerprint(roster) };
+  });
+}
+
+const fingerprint = (value: unknown) => createHash("sha1").update(JSON.stringify(value)).digest("base64url").slice(0, 12);
+
+/** Huella de Descubrir, mapa y perfiles para quien mira: el directorio, sus conexiones y su ciudad. */
+export async function directoryStamp(userId: string) {
+  const [{ stamp }, mine] = await Promise.all([
+    directory(),
+    memo(`huella-${userId}`, 5 * 60 * 1000, async () => {
+      const [connections, profile] = await Promise.all([
+        db.connection.findMany({ where: { OR: [{ from: { userId } }, { to: { userId } }] }, select: { id: true, status: true }, orderBy: { id: "asc" } }),
+        db.profile.findUnique({ where: { userId }, select: { city: true, country: true, region: true } }),
+      ]);
+      return fingerprint({ connections, profile });
     }),
-  );
+  ]);
+  return `${stamp}.${mine}`;
 }
 
 export async function getDiscoverPage(userId: string, q: string | undefined, offset: number, limit = DISCOVER_PAGE_SIZE) {
-  const all = await directoryRoster();
+  const all = (await directory()).roster;
   const needle = (q ?? "").trim().toLowerCase();
   const filtered = all.filter((profile) => {
     if (profile.userId === userId) return false;
@@ -284,6 +313,15 @@ export async function getEvents(userId: string) {
   });
 }
 
+export async function getEvent(id: string, userId: string) {
+  return sectionCache(`evento-${userId}-${id}`, TTL.section, () =>
+    db.event.findUnique({
+      where: { id },
+      include: { category: true, rsvps: { where: { userId }, select: { status: true } }, _count: { select: { rsvps: { where: { status: "GOING" } } } } },
+    }),
+  );
+}
+
 // ── Preguntar / comunidad topics ─────────────────────────────────────────
 export async function getQuestionCatalog() {
   return sectionCache("preguntar-catalogo", TTL.section, async () => {
@@ -318,15 +356,18 @@ export async function getAcademyHome(userId: string) {
     db.program.findMany({ where: { status: "OPEN" }, include: { _count: { select: { modules: true } } } }),
   ]);
   const nextLesson = await db.post.findFirst({ where: { kind: "LESSON_DISCUSSION" }, orderBy: { createdAt: "desc" } }); // placeholder para "próxima actividad" en vivo
-  let progressPct = 0, nextModule = null as null | { title: string };
+  let progressPct = 0, nextModule = null as null | { title: string; position: number };
+  let doneModules = 0, totalModules = 0;
   if (enrollment) {
     const total = enrollment.program.modules.length;
     const done = enrollment.moduleProgress.filter((m) => m.status === "DONE").length;
     progressPct = total ? Math.round((done / total) * 100) : 0;
+    doneModules = done;
+    totalModules = total;
     nextModule = enrollment.program.modules.find((m) => enrollment.moduleProgress.find((p) => p.moduleId === m.id)?.status !== "DONE") ?? null;
   }
   const openPrograms = catalog.filter((p) => p.id !== enrollment?.programId);
-  return { enrollment, progressPct, nextModule, openPrograms };
+  return { enrollment, progressPct, nextModule, doneModules, totalModules, openPrograms };
   });
 }
 

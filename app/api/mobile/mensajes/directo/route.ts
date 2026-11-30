@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { clearLocalCache } from "@/lib/local-cache";
+import { touchUsers } from "@/lib/local-cache";
 import { loadPermissions } from "@/lib/access";
 import { readMobileUser } from "@/lib/mobile-auth";
 
@@ -28,6 +28,6 @@ export async function POST(req: NextRequest) {
   const conv = await db.conversation.create({
     data: { kind: "DIRECT", members: { create: [{ userId: uid }, { userId: other.id }] } },
   });
-  clearLocalCache();
+  touchUsers([uid, other.id]);
   return NextResponse.json({ id: conv.id });
 }

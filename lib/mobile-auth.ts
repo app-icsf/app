@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { memo } from "./local-cache";
 import { loadPermissions } from "./access";
 import type { PermissionKey } from "./constants";
 import { readMobileToken } from "./mobile-token";
@@ -7,7 +8,7 @@ import { readMobileToken } from "./mobile-token";
 export async function readMobileUser(header: string | null) {
   const uid = readMobileToken(header);
   if (!uid) return null;
-  const user = await db.user.findUnique({ where: { id: uid }, select: { status: true, validFrom: true, validUntil: true } });
+  const user = await memo(`cuenta-${uid}`, 5 * 60 * 1000, () => db.user.findUnique({ where: { id: uid }, select: { status: true, validFrom: true, validUntil: true } }));
   const now = new Date();
   if (!user || user.status !== "ACTIVE" || user.validFrom > now) return null;
   if (user.validUntil && user.validUntil < now) return null;
@@ -15,7 +16,7 @@ export async function readMobileUser(header: string | null) {
 }
 
 export async function mobileCan(uid: string, permission: PermissionKey) {
-  return (await loadPermissions(uid)).includes(permission);
+  return (await memo(`permisos-${uid}`, 5 * 60 * 1000, () => loadPermissions(uid))).includes(permission);
 }
 
 export function absoluteUrl(origin: string, url: string | null | undefined) {

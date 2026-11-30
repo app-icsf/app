@@ -10,7 +10,7 @@ export default async function RootHeader({ userId, label, showSearch = false }: 
     <header className="fixed top-0 inset-x-0 z-50 bg-primary-container/95 backdrop-blur-xl pt-safe">
       <div className="h-16 px-margin flex items-center justify-between gap-space-sm">
         <div className="flex items-center gap-space-sm min-w-0">
-          <Image src="/logo-icsf.png" alt="ICSF" width={96} height={32} className="h-10 w-auto object-contain rounded-lg shrink-0" priority />
+          <Image src="/emblema-icsf.png" alt="ICSF" width={40} height={40} className="w-10 h-10 rounded-lg shrink-0" priority />
           <span className="text-inverse-primary font-label-sm text-label-sm truncate tracking-wider uppercase">{label}</span>
         </div>
         <div className="flex items-center gap-0.5 shrink-0">

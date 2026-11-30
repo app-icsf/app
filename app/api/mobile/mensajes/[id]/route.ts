@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { notify } from "@/lib/notify";
 import { db } from "@/lib/db";
-import { clearLocalCache } from "@/lib/local-cache";
+import { touchUsers } from "@/lib/local-cache";
 import { getConversation } from "@/lib/data";
 import { loadPermissions } from "@/lib/access";
 import { readMobileUser, publicOrigin } from "@/lib/mobile-auth";
@@ -20,13 +20,17 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
   const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const { id } = await ctx.params;
-  const member = await db.conversationMember.findUnique({ where: { conversationId_userId: { conversationId: id, userId: uid } } });
-  if (!member) return NextResponse.json({ error: "No tienes acceso a esta conversación." }, { status: 403 });
-  const { conversation, other } = await getConversation(id, uid);
+  // Con la conversación guardada, abrirla de nuevo no consulta ni escribe en la base.
+  const found = await getConversation(id, uid).catch(() => null);
+  const member = found?.conversation.members.find((m) => m.userId === uid);
+  if (!found || !member) return NextResponse.json({ error: "No tienes acceso a esta conversación." }, { status: 403 });
+  const { conversation, other } = found;
   const origin = publicOrigin(req);
-  await db.conversationMember.updateMany({ where: { conversationId: id, userId: uid }, data: { lastReadAt: new Date() } });
   const last = conversation.messages.at(-1);
-  if (last && (!member.lastReadAt || member.lastReadAt < last.createdAt)) clearLocalCache();
+  if (last && (!member.lastReadAt || member.lastReadAt < last.createdAt)) {
+    await db.conversationMember.updateMany({ where: { conversationId: id, userId: uid }, data: { lastReadAt: new Date() } });
+    touchUsers(conversation.members.map((m) => m.userId));
+  }
   return NextResponse.json({
     id: conversation.id,
     title: conversation.title ?? other?.name ?? "Conversación",
@@ -76,7 +80,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     db.conversationMember.findMany({ where: { conversationId: id, userId: { not: uid } }, select: { userId: true } }),
   ]);
   for (const o of others) await notify(o.userId, "MESSAGE", `${sender?.name} te escribió`, parsed.data.body.slice(0, 120), `/mensajes/${id}`);
-  clearLocalCache();
+  touchUsers([uid, ...others.map((o) => o.userId)]);
   return NextResponse.json({
     id: message.id,
     body: message.body,

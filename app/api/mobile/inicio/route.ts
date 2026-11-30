@@ -48,6 +48,12 @@ export async function GET(req: NextRequest) {
       id: thread.id,
       body: thread.body,
       repliesCount: thread._count.replies,
+      reactionsCount: thread._count.reactions,
+      avatarUrl: abs(origin, thread.author.profile?.avatarUrl),
+      tier: thread.author.profile?.tier?.name ?? null,
+      tierColor: thread.author.profile?.tier?.colorKey ?? null,
+      community: thread.community?.name ?? null,
+      topic: thread.topics[0]?.topic.name ?? null,
       authorName: thread.author.name,
       authorSlug: thread.author.profile?.slug ?? null,
       createdAt: thread.createdAt.toISOString(),
@@ -60,7 +66,9 @@ export async function GET(req: NextRequest) {
           location: event.location,
           startsAt: event.startsAt.toISOString(),
           category: event.category?.name ?? null,
-          rsvpCount: event.rsvps.length,
+          rsvpCount: event._count.rsvps,
+          coverUrl: abs(origin, event.coverUrl),
+          attendees: event.rsvps.map((r) => ({ name: r.user.name, avatarUrl: abs(origin, r.user.profile?.avatarUrl) })),
           myRsvp: !!myRsvp,
         }
       : null,
@@ -76,6 +84,9 @@ export async function GET(req: NextRequest) {
           programTitle: academy.enrollment.program.title,
           progressPct: academy.progressPct,
           nextModuleTitle: academy.nextModule?.title ?? null,
+          nextModuleNumber: academy.nextModule?.position ?? null,
+          doneModules: academy.doneModules,
+          totalModules: academy.totalModules,
         }
       : null,
     suggestion: suggestion

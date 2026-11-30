@@ -1,7 +1,7 @@
 "use server";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
-import { clearLocalCache } from "./local-cache";
+import { changedStable, clearLocalCache } from "./local-cache";
 import { redirect } from "next/navigation";
 import { db } from "./db";
 import { requirePermission } from "./session";
@@ -9,8 +9,10 @@ import { audit, notify } from "./notify";
 import { slugify, unlockExplorador } from "./slug";
 import { resolvePlace } from "./places";
 import { notifyQuestion, notifyReply } from "./community";
+import { sendPush } from "./push";
 
 function revalidateAdmin() {
+  changedStable();
   clearLocalCache();
   revalidatePath("/admin");
   revalidatePath("/admin/usuarios");
@@ -153,6 +155,51 @@ export async function adminCreateEvent(formData: FormData) {
   revalidateAdmin();
   revalidatePath("/eventos");
   redirect("/admin/eventos");
+}
+
+/** Edita un evento y avisa a quienes están inscritos o interesados de qué cambió. */
+export async function adminUpdateEvent(formData: FormData) {
+  const me = await requirePermission("events.manage");
+  const id = String(formData.get("id") ?? "");
+  const old = await db.event.findUnique({ where: { id }, include: { rsvps: { select: { userId: true } } } });
+  const title = String(formData.get("title") ?? "").trim();
+  if (!old || !title) return;
+  const text = (key: string) => String(formData.get(key) ?? "").trim() || null;
+  const typed = new Date(String(formData.get("startsAt") ?? ""));
+  // El campo no lleva segundos: si el minuto es el mismo, la hora no cambió.
+  const sameMinute = Math.floor(typed.getTime() / 60000) === Math.floor(old.startsAt.getTime() / 60000);
+  const next = {
+    title,
+    startsAt: Number.isNaN(typed.getTime()) || sameMinute ? old.startsAt : typed,
+    location: text("location"),
+    description: text("description"),
+    kind: text("kind") ?? old.kind,
+    categoryId: text("categoryId"),
+    chapterId: text("chapterId"),
+    capacity: Number(formData.get("capacity") || 0) || null,
+    ceuCredits: Number(formData.get("ceuCredits") || 0) || null,
+  };
+  const labels: Record<keyof typeof next, string> = {
+    title: "el nombre", startsAt: "la fecha u hora", location: "el lugar", description: "la descripción",
+    kind: "la modalidad", categoryId: "la categoría", chapterId: "el capítulo", capacity: "el cupo", ceuCredits: "los CCEUs",
+  };
+  const plain = (v: unknown) => (v instanceof Date ? v.getTime() : typeof v === "string" ? v.replace(/\r\n/g, "\n").trim() : (v ?? null));
+  const changed = (Object.keys(next) as (keyof typeof next)[]).filter((k) => plain(next[k]) !== plain(old[k]));
+  if (!changed.length) return;
+  await db.event.update({ where: { id }, data: next });
+  if (old.rsvps.length) {
+    const notice = {
+      title: `Cambió el evento: ${title}`,
+      body: `Cambió ${new Intl.ListFormat("es").format(changed.map((k) => labels[k]))}. Toca para verlo y actualizar tu calendario.`,
+      link: `/eventos/${id}?cambio=1`,
+    };
+    await db.notification.createMany({ data: old.rsvps.map((r) => ({ userId: r.userId, type: "EVENT_CHANGE", ...notice })) });
+    sendPush(old.rsvps.map((r) => r.userId), notice);
+  }
+  await audit(me.id, "event.update", id, { changed, notified: old.rsvps.length });
+  revalidateAdmin();
+  revalidatePath("/eventos");
+  revalidatePath(`/eventos/${id}`);
 }
 
 export async function adminIssueCredential(formData: FormData) {

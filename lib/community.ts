@@ -1,5 +1,6 @@
 import { db } from "./db";
-import { clearLocalCache } from "./local-cache";
+import { sendPush } from "./push";
+import { touchUsers } from "./local-cache";
 import { ASSISTANT_EMAIL } from "./openai";
 
 /** Espacios donde un miembro puede publicar una pregunta: la general y las comunidades a las que pertenece. */
@@ -53,15 +54,9 @@ export async function notifyQuestion(post: { authorId: string; communityId: stri
     });
   }
   const author = await db.user.findUnique({ where: { id: post.authorId }, select: { name: true } });
-  await db.notification.createMany({
-    data: recipients.map((r) => ({
-      userId: r.id,
-      type: "COMMUNITY",
-      title: `${author?.name ?? "Un miembro"} preguntó en ${community.name}`,
-      body: post.body.slice(0, 160),
-      link: `/comunidad/${community.slug}`,
-    })),
-  });
+  const notice = { title: `${author?.name ?? "Un miembro"} preguntó en ${community.name}`, body: post.body.slice(0, 160), link: `/comunidad/${community.slug}` };
+  await db.notification.createMany({ data: recipients.map((r) => ({ userId: r.id, type: "COMMUNITY", ...notice })) });
+  sendPush(recipients.map((r) => r.id), notice);
 }
 
 /** Avisa a quien escribió la publicación de que le respondieron. */
@@ -70,15 +65,13 @@ export async function notifyReply(reply: { authorId: string; parentId: string | 
   const parent = await db.post.findUnique({ where: { id: reply.parentId }, include: { community: true } });
   if (!parent || parent.authorId === reply.authorId) return;
   const author = await db.user.findUnique({ where: { id: reply.authorId }, select: { name: true } });
-  await db.notification.create({
-    data: {
-      userId: parent.authorId,
-      type: "COMMUNITY",
-      title: `${author?.name ?? "Un miembro"} te respondió${parent.community ? ` en ${parent.community.name}` : ""}`,
-      body: reply.body.slice(0, 160),
-      link: parent.community ? `/comunidad/${parent.community.slug}` : `/preguntar/${parent.id}`,
-    },
-  });
+  const notice = {
+    title: `${author?.name ?? "Un miembro"} te respondió${parent.community ? ` en ${parent.community.name}` : ""}`,
+    body: reply.body.slice(0, 160),
+    link: parent.community ? `/comunidad/${parent.community.slug}` : `/preguntar/${parent.id}`,
+  };
+  await db.notification.create({ data: { userId: parent.authorId, type: "COMMUNITY", ...notice } });
+  sendPush([parent.authorId], notice);
 }
 
 /**
@@ -107,5 +100,5 @@ export async function markCommunityRead(communityId: string, userId: string) {
   const member = await db.communityMember.findUnique({ where: { communityId_userId: { communityId, userId } } });
   if (!member || !(await unreadInCommunity(communityId, userId, member.lastReadAt))) return;
   await db.communityMember.update({ where: { communityId_userId: { communityId, userId } }, data: { lastReadAt: new Date() } });
-  clearLocalCache();
+  touchUsers([userId]);
 }
