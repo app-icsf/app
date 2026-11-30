@@ -113,7 +113,6 @@ async function run(uid: string, input: z.infer<typeof body>): Promise<Record<str
       }
       const catalog = await db.topic.findMany({ select: { id: true, name: true } });
       const ai = await assistQuestion(input.body, catalog.map((t) => t.name));
-      if (ai?.decision === "clarify") throw new Rejected(ai.notice ?? "Reformula la pregunta para publicarla.");
       const post = await db.post.create({ data: { authorId: uid, kind: "QUESTION", body: input.body, scopeId } });
       const chosen = new Set(input.topicIds ?? []);
       for (const name of ai?.topics ?? []) {

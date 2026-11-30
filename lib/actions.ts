@@ -274,9 +274,6 @@ export async function postQuestion(formData: FormData, path: string) {
   }
   const catalog = await db.topic.findMany({ select: { id: true, name: true } });
   const ai = await assistQuestion(body, catalog.map((t) => t.name));
-  if (ai?.decision === "clarify") {
-    return { error: ai.notice || "Reformula la pregunta para publicarla." };
-  }
   const post = await db.post.create({ data: { authorId: me.id, kind: "QUESTION", body, scopeId } });
   const chosen = new Set(topicIds.filter(Boolean));
   for (const name of ai?.topics ?? []) {

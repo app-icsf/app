@@ -57,6 +57,7 @@ export async function moderateText(text: string): Promise<{ decision: "allow" | 
 allow: consulta o publicación profesional normal.
 review: el texto es una pregunta o aviso válido, pero trata un tema delicado (violencia, maltrato, abuso, duelo, enfermedad, muerte, temas legales) en contexto profesional, educativo o de conferencia. No lo rechaces. Ejemplo: "conferencia de maltrato" y "sobre asesinatos y maltrato animal, ¿alguien tiene material?" es review.
 clarify: solo acoso a una persona, odio, spam, estafa, pornografía o datos personales de terceros. notice: una frase en español pidiendo reformular, solo si clarify.
+Un texto corto, informal, vago, con faltas de ortografía, sin signos de interrogación o difícil de entender NO es clarify: es allow. Ante la duda, allow.
 En review, notice puede ir vacío.`,
     text.slice(0, 2000),
   );
@@ -69,26 +70,21 @@ En review, notice puede ir vacío.`,
 }
 
 export type QuestionAssist = {
-  decision: "allow" | "clarify";
-  notice?: string;
   topics: string[];
   answer?: string;
 };
 
 export async function assistQuestion(body: string, topicNames: string[]): Promise<QuestionAssist | null> {
   const parsed = await chatJson(
-    `Eres el asistente de la International Coaching & Speaker Federation (ICSF). Responde solo JSON {"decision":"allow"|"clarify","notice":"","topics":[],"answer":""}.
-clarify si hay acoso a una persona, odio, spam o la pregunta no se entiende. Un tema delicado pero profesional (maltrato, violencia, duelo) no es clarify: usa allow y responde con cuidado, sin detalles gráficos.
-allow: answer son 2 a 4 frases en español, prácticas para coaches o speakers, sin inventar políticas, cifras ni credenciales oficiales. Cierra diciendo que la comunidad también puede responder. topics: máximo 2 nombres EXACTOS de esta lista, o vacío: ${topicNames.join(" | ")}.`,
+    `Eres el asistente de la International Coaching & Speaker Federation (ICSF). Responde solo JSON {"topics":[],"answer":""}.
+La pregunta ya pasó el filtro: no la rechaces ni la juzgues. Interpreta con buena voluntad las faltas de ortografía y las frases cortas o informales. Si aun así falta contexto, answer pide con amabilidad el detalle que falta. Si el tema es delicado (maltrato, violencia, duelo), responde con cuidado, sin detalles gráficos.
+answer son 2 a 4 frases en español, prácticas para coaches o speakers, sin inventar políticas, cifras ni credenciales oficiales. Cierra diciendo que la comunidad también puede responder. topics: máximo 2 nombres EXACTOS de esta lista, o vacío: ${topicNames.join(" | ")}.`,
     body.slice(0, 280),
   );
   if (!parsed) return null;
-  const decision = asDecision(parsed.decision);
   const topics = Array.isArray(parsed.topics) ? parsed.topics.map((t) => String(t)) : [];
   const answer = String(parsed.answer ?? "").trim();
   return {
-    decision: decision === "clarify" ? "clarify" : "allow",
-    notice: String(parsed.notice ?? "").trim().slice(0, 240) || undefined,
     topics,
     answer: answer || undefined,
   };
