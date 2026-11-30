@@ -1,0 +1,80 @@
+import { db } from "./db";
+import { clearLocalCache } from "./local-cache";
+import { ASSISTANT_EMAIL } from "./openai";
+
+/** Espacios donde un miembro puede publicar una pregunta: la general y las comunidades a las que pertenece. */
+export async function questionDestinations(userId: string) {
+  const list = await db.community.findMany({
+    where: { OR: [{ kind: "GENERAL" }, { kind: { not: "PENDING" }, members: { some: { userId } } }] },
+    select: { id: true, name: true, kind: true },
+    orderBy: { name: "asc" },
+  });
+  // La general va primero: es el destino por defecto.
+  return list.sort((a, b) => Number(b.kind === "GENERAL") - Number(a.kind === "GENERAL"));
+}
+
+/** El destino elegido si el miembro puede publicar ahí; sin elección, la comunidad general. */
+export async function questionCommunityId(userId: string, chosen?: string) {
+  const list = await questionDestinations(userId);
+  return (list.find((c) => c.id === chosen) ?? list.find((c) => c.kind === "GENERAL"))?.id;
+}
+
+/**
+ * Avisa de una pregunta publicada. En la general, a todas las cuentas activas;
+ * en un capítulo o grupo, a sus miembros (y a quienes tienen ese capítulo en su perfil).
+ */
+export async function notifyQuestion(post: { authorId: string; communityId: string | null; body: string; createdAt: Date }) {
+  if (!post.communityId) return;
+  const community = await db.community.findUnique({ where: { id: post.communityId } });
+  if (!community) return;
+  const general = community.kind === "GENERAL";
+  const now = new Date();
+  const recipients = await db.user.findMany({
+    where: {
+      id: { not: post.authorId },
+      email: { not: ASSISTANT_EMAIL },
+      status: "ACTIVE",
+      validFrom: { lte: now },
+      AND: [
+        { OR: [{ validUntil: null }, { validUntil: { gte: now } }] },
+        general
+          ? {}
+          : { OR: [{ communities: { some: { communityId: community.id } } }, { profile: { chapter: { name: community.name } } }] },
+      ],
+    },
+    select: { id: true },
+  });
+  if (!recipients.length) return;
+  // La general es de todos: quien aún no estaba, entra con esta pregunta como pendiente de leer.
+  if (general) {
+    await db.communityMember.createMany({
+      data: recipients.map((r) => ({ communityId: community.id, userId: r.id, lastReadAt: new Date(post.createdAt.getTime() - 1) })),
+      skipDuplicates: true,
+    });
+  }
+  const author = await db.user.findUnique({ where: { id: post.authorId }, select: { name: true } });
+  await db.notification.createMany({
+    data: recipients.map((r) => ({
+      userId: r.id,
+      type: "COMMUNITY",
+      title: `${author?.name ?? "Un miembro"} preguntó en ${community.name}`,
+      body: post.body.slice(0, 160),
+      link: `/comunidad/${community.slug}`,
+    })),
+  });
+}
+
+/** Mensajes de otros miembros publicados desde la última visita. */
+export function unreadInCommunity(communityId: string, userId: string, lastReadAt: Date | null) {
+  return db.post.count({
+    where: { communityId, moderation: "PUBLISHED", authorId: { not: userId }, createdAt: { gt: lastReadAt ?? new Date(0) } },
+  });
+}
+
+/** Al abrir el muro se da por leído lo pendiente. */
+export async function markCommunityRead(communityId: string, userId: string) {
+  const member = await db.communityMember.findUnique({ where: { communityId_userId: { communityId, userId } } });
+  if (!member || !(await unreadInCommunity(communityId, userId, member.lastReadAt))) return;
+  await db.communityMember.update({ where: { communityId_userId: { communityId, userId } }, data: { lastReadAt: new Date() } });
+  clearLocalCache();
+}

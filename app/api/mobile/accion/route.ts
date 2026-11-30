@@ -6,6 +6,7 @@ import { clearLocalCache } from "@/lib/local-cache";
 import { notify } from "@/lib/notify";
 import { slugify } from "@/lib/slug";
 import { moderateText, REVIEW_NOTICE } from "@/lib/openai";
+import { notifyQuestion, questionCommunityId } from "@/lib/community";
 import { mobileCan, readMobileUser } from "@/lib/mobile-auth";
 
 export const maxDuration = 60;
@@ -21,7 +22,7 @@ const body = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("muro"), communityId: id, body: text(4000) }),
   z.object({ accion: z.literal("proponerGrupo"), name: text(120), description: z.string().trim().max(1000).optional() }),
   z.object({ accion: z.literal("felicitar"), slug: id }),
-  z.object({ accion: z.literal("preguntar"), body: text(280), scopeId: z.string().optional(), topicIds: z.array(id).max(10).optional() }),
+  z.object({ accion: z.literal("preguntar"), body: text(280), communityId: z.string().optional(), scopeId: z.string().optional(), topicIds: z.array(id).max(10).optional() }),
   z.object({ accion: z.literal("proponerEvento"), title: text(200), description: z.string().trim().max(4000).optional(), categoryId: z.string().optional(), proposedDate: day }),
   z.object({ accion: z.literal("completarLeccion"), lessonId: id }),
   z.object({ accion: z.literal("inscribir"), programId: id }),
@@ -106,7 +107,7 @@ async function run(uid: string, input: z.infer<typeof body>): Promise<Record<str
       const scopeId = input.scopeId || undefined;
       const gate = await moderateText(input.body);
       if (gate.decision === "clarify") throw new Rejected(gate.notice ?? "Reformula la pregunta para publicarla.");
-      const communityId = (await db.community.findFirst({ where: { kind: "GENERAL" }, select: { id: true } }))?.id;
+      const communityId = await questionCommunityId(uid, input.communityId);
       if (gate.decision === "review") {
         await db.post.create({ data: { authorId: uid, kind: "QUESTION", body: input.body, scopeId, communityId, moderation: "REVIEW" } });
         await sendToReview(uid, input.body);
@@ -117,6 +118,7 @@ async function run(uid: string, input: z.infer<typeof body>): Promise<Record<str
       for (const topicId of new Set(input.topicIds ?? [])) {
         if (catalog.some((t) => t.id === topicId)) await db.postTopic.create({ data: { postId: post.id, topicId } });
       }
+      await notifyQuestion(post);
       return { id: post.id };
     }
     case "proponerEvento": {

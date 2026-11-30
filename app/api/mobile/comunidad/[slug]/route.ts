@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getChapterWall } from "@/lib/data";
+import { markCommunityRead } from "@/lib/community";
 import { readMobileUser, publicOrigin } from "@/lib/mobile-auth";
 
 function groupFor(uid: string) {
@@ -16,6 +17,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
   const { slug } = await ctx.params;
   try {
     const { community, posts, isMember } = await getChapterWall(slug, uid);
+    await markCommunityRead(community.id, uid);
     const origin = publicOrigin(req);
     const group = groupFor(uid);
     return NextResponse.json({

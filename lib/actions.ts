@@ -10,6 +10,7 @@ import type { PermissionKey } from "./constants";
 import { slugify } from "./slug";
 import { resolvePlace } from "./places";
 import { moderateText, REVIEW_NOTICE } from "./openai";
+import { notifyQuestion, questionCommunityId } from "./community";
 
 async function revalidate(path: string) {
   clearLocalCache();
@@ -40,7 +41,7 @@ export async function joinCommunity(communityId: string, path: string) {
   await db.communityMember.upsert({
     where: { communityId_userId: { communityId, userId: me.id } },
     update: {},
-    create: { communityId, userId: me.id },
+    create: { communityId, userId: me.id, lastReadAt: new Date() },
   });
   await revalidate(path);
 }
@@ -266,8 +267,8 @@ export async function postQuestion(formData: FormData, path: string) {
   if (!body) return { error: "Escribe una pregunta." };
   const gate = await moderateText(body);
   if (gate.decision === "clarify") return { error: gate.notice || "Reformula la pregunta para publicarla." };
-  // La pregunta se publica en el muro de la comunidad general para que otros miembros la vean.
-  const communityId = (await db.community.findFirst({ where: { kind: "GENERAL" }, select: { id: true } }))?.id;
+  // La pregunta se publica en el muro elegido (por defecto, la comunidad general).
+  const communityId = await questionCommunityId(me.id, String(formData.get("communityId") ?? "") || undefined);
   if (gate.decision === "review") {
     await db.post.create({ data: { authorId: me.id, kind: "QUESTION", body, scopeId, communityId, moderation: "REVIEW" } });
     await sendToReview(me.id, body);
@@ -276,6 +277,7 @@ export async function postQuestion(formData: FormData, path: string) {
   }
   const post = await db.post.create({ data: { authorId: me.id, kind: "QUESTION", body, scopeId, communityId } });
   for (const topicId of new Set(topicIds.filter(Boolean))) await db.postTopic.create({ data: { postId: post.id, topicId } });
+  await notifyQuestion(post);
   await revalidate(path);
   revalidatePath("/comunidad");
   return { id: post.id };

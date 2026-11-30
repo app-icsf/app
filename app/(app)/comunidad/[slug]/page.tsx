@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/session";
 import { getChapterWall } from "@/lib/data";
+import { markCommunityRead } from "@/lib/community";
 import { joinCommunity, postToChapterWall, reactToPost } from "@/lib/actions";
 import DetailHeader from "@/components/DetailHeader";
 import Avatar from "@/components/Avatar";
@@ -16,6 +17,7 @@ export default async function ComunidadDetalle({ params, searchParams }: { param
   const { aviso, estado } = await searchParams;
   const user = await requireUser();
   const { community, chapter, posts, isMember } = await getChapterWall(slug, user.id);
+  await markCommunityRead(community.id, user.id);
   const path = `/comunidad/${slug}`;
 
   function Reactions({ post }: { post: (typeof posts)[number] | (typeof posts)[number]["replies"][number] }) {

@@ -5,6 +5,7 @@ import { cache } from "react";
 import { db } from "./db";
 import { sectionCache, TTL } from "./local-cache";
 import { resolvePlace } from "./places";
+import { unreadInCommunity } from "./community";
 
 export const DISCOVER_PAGE_SIZE = 8;
 
@@ -70,7 +71,10 @@ export async function getCommunityHome(userId: string) {
     db.community.findMany({ where: { members: { none: { userId } }, kind: { not: "PENDING" } }, include: { _count: { select: { members: true } } } }),
   ]);
   const pending = mine.filter((m) => m.community.kind === "PENDING");
-  const activeMine = mine.filter((m) => m.community.kind !== "PENDING");
+  const activeMine = await Promise.all(
+    mine.filter((m) => m.community.kind !== "PENDING")
+      .map(async (m) => ({ ...m, unread: await unreadInCommunity(m.communityId, userId, m.lastReadAt) })),
+  );
   return { mine: activeMine, discover, pending };
   });
 }

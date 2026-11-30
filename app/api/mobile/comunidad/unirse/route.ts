@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
   await db.communityMember.upsert({
     where: { communityId_userId: { communityId: parsed.data.communityId, userId: uid } },
     update: {},
-    create: { communityId: parsed.data.communityId, userId: uid },
+    create: { communityId: parsed.data.communityId, userId: uid, lastReadAt: new Date() },
   });
   clearLocalCache();
   return NextResponse.json({ ok: true });

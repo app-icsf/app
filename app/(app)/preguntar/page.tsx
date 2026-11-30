@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/session";
 import { getQuestionCatalog } from "@/lib/data";
 import { postQuestion } from "@/lib/actions";
+import { questionDestinations } from "@/lib/community";
 import { redirect } from "next/navigation";
 import DetailHeader from "@/components/DetailHeader";
 import Pill from "@/components/Pill";
@@ -8,9 +9,10 @@ import Pill from "@/components/Pill";
 export const maxDuration = 60;
 
 export default async function Preguntar({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
-  await requireUser();
+  const user = await requireUser();
   const { aviso } = await searchParams;
-  const { topics, scopes, certifiedCount, avgMinutes } = await getQuestionCatalog();
+  const { topics, certifiedCount, avgMinutes } = await getQuestionCatalog();
+  const destinos = await questionDestinations(user.id);
 
   async function submit(formData: FormData) {
     "use server";
@@ -27,7 +29,7 @@ export default async function Preguntar({ searchParams }: { searchParams: Promis
         <Pill tone="secondary"><span className="w-1.5 h-1.5 rounded-full bg-secondary" />Red Global Activa</Pill>
         <div>
           <h1 className="font-headline-md text-headline-md text-on-surface">Pregunta a la comunidad</h1>
-          <p className="text-body-md text-body-md text-on-surface-variant mt-1">Tu pregunta se publica en la comunidad general de ICSF.</p>
+          <p className="text-body-md text-body-md text-on-surface-variant mt-1">Tu pregunta se publica en la comunidad que elijas y avisa a sus miembros.</p>
         </div>
 
         {aviso && <p role="alert" className="rounded-lg bg-honor-amber-soft text-on-tertiary-container text-body-sm p-3">{aviso}</p>}
@@ -46,10 +48,9 @@ export default async function Preguntar({ searchParams }: { searchParams: Promis
           </div>
 
           <div className="space-y-1.5">
-            <p className="font-label-md text-label-md text-on-surface-variant">Alcance territorial (opcional)</p>
-            <select name="scopeId" className="w-full h-12 rounded-lg bg-surface-container-lowest border border-border-subtle px-4 text-body-md">
-              <option value="">Sin especificar</option>
-              {scopes.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            <p className="font-label-md text-label-md text-on-surface-variant">¿Dónde publicarla?</p>
+            <select name="communityId" aria-label="Comunidad donde publicar" className="w-full h-12 rounded-lg bg-surface-container-lowest border border-border-subtle px-4 text-body-md">
+              {destinos.map((c) => <option key={c.id} value={c.id}>{c.kind === "GENERAL" ? `${c.name} (avisa a todos)` : `${c.name} (avisa a sus miembros)`}</option>)}
             </select>
           </div>
 

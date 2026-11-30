@@ -74,7 +74,10 @@ export default async function Comunidad() {
                     <IconCircle icon={ICONS[m.community.kind] ?? "groups"} tone="secondary" />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2"><p className="font-label-lg text-label-lg text-on-surface truncate">{m.community.name}</p>{last && <span className="text-label-sm text-label-sm text-outline shrink-0">{timeAgo(last.createdAt)}</span>}</div>
-                      {last ? <p className="text-body-sm text-body-sm text-on-surface-variant truncate">{last.author.name.split(" ")[0]}: {last.body}</p> : <p className="text-body-sm text-body-sm text-outline">Sin actividad reciente</p>}
+                      <div className="flex items-center justify-between gap-2">
+                        {last ? <p className="text-body-sm text-body-sm text-on-surface-variant truncate">{last.author.name.split(" ")[0]}: {last.body}</p> : <p className="text-body-sm text-body-sm text-outline">Sin actividad reciente</p>}
+                        {m.unread > 0 && <span aria-label={`${m.unread} sin leer`} className="shrink-0 min-w-5 h-5 px-1.5 rounded-full bg-secondary text-on-secondary text-label-sm font-label-sm flex items-center justify-center">{m.unread > 99 ? "99+" : m.unread}</span>}
+                      </div>
                     </div>
                   </Link>
                 );
