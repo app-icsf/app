@@ -1,6 +1,7 @@
 // Tarjeta de publicación del feed de Comunidad.
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
+import DeletePostButton from "@/components/DeletePostButton";
 import TierBadge from "@/components/TierBadge";
 import { reactToPost } from "@/lib/actions";
 import type { getCommunityFeed } from "@/lib/data";
@@ -60,6 +61,7 @@ export default function PostCard({ post, userId, path }: { post: Post; userId: s
             <button aria-label="Aplaudir" className={`flex items-center gap-1 min-h-[32px] ${mine ? "text-secondary" : ""}`}><span>{emojis || "👏"}</span>{post.reactions.length}</button>
           </form>
           <Link href={wall} className="flex items-center gap-1 min-h-[32px]"><span className="material-symbols-outlined text-[18px]">chat_bubble</span>{post.replies.length === 0 ? "Responder" : `${post.replies.length} comentarios`}</Link>
+          {post.authorId === userId && <div className="ml-auto"><DeletePostButton postId={post.id} path={path} replies={post.replies.length} /></div>}
         </div>
       </div>
     </article>

@@ -4,6 +4,7 @@ import { markCommunityRead } from "@/lib/community";
 import { joinCommunity, postToChapterWall, reactToPost, replyToPost } from "@/lib/actions";
 import DetailHeader from "@/components/DetailHeader";
 import Avatar from "@/components/Avatar";
+import DeletePostButton from "@/components/DeletePostButton";
 import TierBadge from "@/components/TierBadge";
 import IconCircle from "@/components/IconCircle";
 import EmptyState from "@/components/EmptyState";
@@ -45,6 +46,11 @@ export default async function ComunidadDetalle({ params, searchParams }: { param
             </form>
           );
         })}
+        {post.authorId === user.id && (
+          <div className="ml-auto order-last">
+            <DeletePostButton postId={post.id} path={path} reply={post.parentId !== null} replies={"replies" in post ? post.replies.length : 0} />
+          </div>
+        )}
         <details className="relative">
           <summary className="list-none w-6 h-6 rounded-full bg-surface-container-low flex items-center justify-center cursor-pointer text-outline"><span className="material-symbols-outlined text-[14px]">add_reaction</span></summary>
           <div className="absolute z-10 top-7 left-0 bg-surface-container-lowest border border-border-subtle rounded-lg shadow-lg p-1.5 flex gap-1">

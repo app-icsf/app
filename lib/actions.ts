@@ -11,6 +11,7 @@ import type { PermissionKey } from "./constants";
 import { slugify } from "./slug";
 import { resolvePlace } from "./places";
 import { moderateText, REVIEW_NOTICE } from "./openai";
+import { deleteOwnPost } from "./post-delete";
 import { notifyQuestion, notifyReply, questionCommunityId, replyTarget } from "./community";
 
 async function revalidate(path: string) {
@@ -85,6 +86,11 @@ export async function reactToPost(postId: string, emoji: string, path: string) {
   else if (existing) await db.postReaction.update({ where, data: { emoji } });
   else await db.postReaction.create({ data: { postId, userId: me.id, emoji } });
   await revalidate(path);
+}
+
+export async function deletePost(postId: string, path: string) {
+  const me = await requireUser();
+  if (await deleteOwnPost(me.id, postId)) await revalidate(path);
 }
 
 async function sendToReview(authorId: string, excerpt: string) {

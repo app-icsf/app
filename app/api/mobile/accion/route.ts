@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { getMyProfile } from "@/lib/data";
 import { changedStable, clearLocalCache } from "@/lib/local-cache";
 import { notify } from "@/lib/notify";
+import { deleteOwnPost } from "@/lib/post-delete";
 import { slugify } from "@/lib/slug";
 import { moderateText, REVIEW_NOTICE } from "@/lib/openai";
 import { notifyQuestion, notifyReply, questionCommunityId, replyTarget } from "@/lib/community";
@@ -19,6 +20,7 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional();
 const body = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("responderConexion"), connectionId: id, accept: z.boolean() }),
   z.object({ accion: z.literal("reaccionar"), postId: id, emoji: z.enum(["👏", "💡", "🔥", "🎯", "🙌"]) }),
+  z.object({ accion: z.literal("eliminarPublicacion"), postId: id }),
   z.object({ accion: z.literal("muro"), communityId: id, body: text(4000) }),
   z.object({ accion: z.literal("responder"), postId: id, body: text(4000) }),
   z.object({ accion: z.literal("proponerGrupo"), name: text(120), description: z.string().trim().max(1000).optional() }),
@@ -73,6 +75,10 @@ async function run(uid: string, input: z.infer<typeof body>): Promise<Record<str
       else if (existing) await db.postReaction.update({ where, data: { emoji: input.emoji } });
       else await db.postReaction.create({ data: { postId: post.id, userId: uid, emoji: input.emoji } });
       return {};
+    }
+    case "eliminarPublicacion": {
+      if (!(await deleteOwnPost(uid, input.postId))) throw new Rejected("Solo puedes eliminar lo que tú publicaste.", 403);
+      return { notice: "Eliminado." };
     }
     case "muro": {
       await need("community.post");

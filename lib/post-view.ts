@@ -26,6 +26,7 @@ export function postView(post: FeedPost, uid: string, origin: string, community:
   return {
     id: post.id,
     kind: post.kind,
+    mine: post.authorId === uid,
     title: post.title,
     body: post.body,
     moderation: post.moderation,
@@ -37,6 +38,6 @@ export function postView(post: FeedPost, uid: string, origin: string, community:
     reactionList: group(post.reactions),
     reactions: post.reactions.length,
     repliesCount: replies.length,
-    replies: replies.map((r) => ({ id: r.id, body: r.body, createdAt: r.createdAt.toISOString(), ...who(r.author), reactionList: group(r.reactions) })),
+    replies: replies.map((r) => ({ id: r.id, mine: r.authorId === uid, body: r.body, createdAt: r.createdAt.toISOString(), ...who(r.author), reactionList: group(r.reactions) })),
   };
 }
