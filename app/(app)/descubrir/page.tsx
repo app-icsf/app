@@ -2,6 +2,7 @@ import { requirePermission } from "@/lib/session";
 import { countActiveThisWeek, getDiscoverPage } from "@/lib/data";
 import RootHeader from "@/components/RootHeader";
 import DiscoverFeed from "@/components/DiscoverFeed";
+import { withConnections } from "@/lib/connections";
 
 export default async function Descubrir({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const me = await requirePermission("directory.read");
@@ -10,6 +11,7 @@ export default async function Descubrir({ searchParams }: { searchParams: Promis
     getDiscoverPage(me.id, q, 0),
     countActiveThisWeek(),
   ]);
+  const cards = await withConnections(me.id, profiles);
 
   return (
     <>
@@ -27,7 +29,7 @@ export default async function Descubrir({ searchParams }: { searchParams: Promis
             <input name="q" defaultValue={q} placeholder="Nombre, ciudad, especialidad, tema..." className="w-full h-12 pl-11 pr-4 bg-transparent text-on-surface font-body-md text-body-md placeholder:text-outline-variant focus:outline-none rounded-xl" />
           </form>
 
-          <DiscoverFeed initial={profiles} nextOffset={nextOffset} query={q} />
+          <DiscoverFeed initial={cards} nextOffset={nextOffset} query={q} />
           <p className="text-center font-label-sm text-label-sm text-outline uppercase tracking-wider">Más de {activeThisWeek} miembros activos esta semana</p>
         </div>
       </main>

@@ -53,7 +53,7 @@ export default async function PerfilMiembro({ params }: { params: Promise<{ slug
                 </form>
               ) : (
                 <form action={async () => { "use server"; await sendConnectionRequest(profile.id, `/miembros/${slug}`); }}>
-                  <button disabled={!!connection} className="w-full h-11 rounded-lg bg-secondary text-on-secondary font-label-md text-label-md disabled:opacity-50">{connected ? "Conectado" : connection ? "Solicitud enviada" : "Conectar"}</button>
+                  <button disabled={!!connection} className="w-full h-11 rounded-lg bg-secondary text-on-secondary font-label-md text-label-md disabled:opacity-50">{connected ? "Conectados" : connection ? "Solicitud enviada" : "Conectar"}</button>
                 </form>
               )}
               <Link href={`/mensajes/nuevo?a=${profile.userId}`} className="h-11 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center">Mensaje</Link>

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { sendConnectionRequest } from "@/lib/actions";
+import { respondToConnection, sendConnectionRequest } from "@/lib/actions";
+import type { ConnectionState } from "@/lib/connections";
 import Avatar from "@/components/Avatar";
 import TierBadge from "@/components/TierBadge";
 import EmptyState from "@/components/EmptyState";
@@ -17,6 +18,7 @@ export type DiscoverCard = {
   tier: { name: string; colorKey: string } | null;
   user: { name: string };
   topics: { topicId: string; topic: { name: string } }[];
+  connection: ConnectionState | null;
 };
 
 export default function DiscoverFeed({ initial, nextOffset, query }: { initial: DiscoverCard[]; nextOffset: number | null; query?: string }) {
@@ -25,6 +27,8 @@ export default function DiscoverFeed({ initial, nextOffset, query }: { initial: 
   const [loading, setLoading] = useState(false);
   const lock = useRef(false);
   const sentinel = useRef<HTMLDivElement>(null);
+  const setConnection = (profileId: string, connection: ConnectionState | null) =>
+    setItems((prev) => prev.map((profile) => (profile.id === profileId ? { ...profile, connection } : profile)));
 
   useEffect(() => {
     const el = sentinel.current;
@@ -76,9 +80,7 @@ export default function DiscoverFeed({ initial, nextOffset, query }: { initial: 
             <div className="flex flex-wrap gap-1.5">{profile.topics.map((topic) => <span key={topic.topicId} className="bg-surface-container text-on-surface-variant px-2.5 py-1 rounded-full font-label-sm text-label-sm">#{topic.topic.name.replace(/\s+/g, "")}</span>)}</div>
           )}
           <div className="grid grid-cols-2 gap-2.5">
-            <form action={sendConnectionRequest.bind(null, profile.id, "/descubrir")}>
-              <button className="w-full h-11 rounded-lg bg-secondary text-on-secondary font-label-md text-label-md">Conectar</button>
-            </form>
+            <ConnectButton profile={profile} onChange={(connection) => setConnection(profile.id, connection)} />
             <Link href={`/miembros/${profile.slug}`} className="h-11 rounded-lg bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center">Ver perfil</Link>
           </div>
         </article>
@@ -86,5 +88,26 @@ export default function DiscoverFeed({ initial, nextOffset, query }: { initial: 
       {items.length === 0 && <EmptyState>Sin resultados para &quot;{query}&quot;.</EmptyState>}
       {cursor != null && <div ref={sentinel} className="h-8 text-center font-label-sm text-label-sm text-outline">{loading ? "Cargando más miembros…" : ""}</div>}
     </div>
+  );
+}
+
+function ConnectButton({ profile, onChange }: { profile: DiscoverCard; onChange: (connection: ConnectionState | null) => void }) {
+  const { connection } = profile;
+  const incoming = connection?.status === "PENDING" && connection.incoming;
+  const label = !connection ? "Conectar" : connection.status === "ACCEPTED" ? "Conectados" : incoming ? "Aceptar solicitud" : "Solicitud enviada";
+  const active = !connection || incoming;
+  async function submit() {
+    if (incoming) {
+      await respondToConnection(connection.id, true, "/descubrir");
+      onChange({ ...connection, status: "ACCEPTED" });
+    } else {
+      await sendConnectionRequest(profile.id, "/descubrir");
+      onChange({ id: "", status: "PENDING", incoming: false });
+    }
+  }
+  return (
+    <form action={submit}>
+      <button disabled={!active} className={`w-full h-11 rounded-lg font-label-md text-label-md ${active ? "bg-secondary text-on-secondary" : "bg-surface-container text-on-surface-variant"}`}>{label}</button>
+    </form>
   );
 }

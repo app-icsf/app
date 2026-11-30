@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { countActiveThisWeek, getDiscoverPage } from "@/lib/data";
 import { readMobileUser, publicOrigin } from "@/lib/mobile-auth";
+import { withConnections } from "@/lib/connections";
 
 export async function GET(req: NextRequest) {
   const uid = await readMobileUser(req.headers.get("authorization"));
@@ -13,7 +14,8 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     nextOffset: page.nextOffset,
     activeThisWeek: await countActiveThisWeek(),
-    profiles: page.profiles.map((profile) => ({
+    profiles: (await withConnections(uid, page.profiles)).map((profile) => ({
+      connection: profile.connection,
       slug: profile.slug,
       tier: profile.tier?.name ?? null,
       tierColor: profile.tier?.colorKey ?? null,
