@@ -86,7 +86,7 @@ export default async function ComunidadDetalle({ params, searchParams }: { param
           {aviso && estado !== "revision" && !aviso.includes("tema delicado") && <p role="alert" className="rounded-lg bg-honor-amber-soft text-on-tertiary-container text-body-sm p-3">{aviso}</p>}
           {posts.length === 0 && <EmptyState>Aún no hay publicaciones. Sé la primera persona en escribir.</EmptyState>}
           {posts.map((p) => (
-            <article key={p.id} className="bg-surface-card rounded-xl p-space-md card-elevated space-y-space-sm">
+            <article key={p.id} id={`post-${p.id}`} className="scroll-mt-20 bg-surface-card rounded-xl p-space-md card-elevated space-y-space-sm">
               <div className="flex items-start gap-3">
                 <Avatar name={p.author.name} size={48} />
                 <div className="min-w-0 flex-1">

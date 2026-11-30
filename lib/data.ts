@@ -80,6 +80,33 @@ export async function getCommunityHome(userId: string) {
   });
 }
 
+/** Muro conjunto de los espacios del miembro (o de uno solo), lo más nuevo primero. */
+export async function getCommunityFeed(userId: string, slug?: string) {
+  return sectionCache(`feed-${userId}-${slug ?? "todos"}`, TTL.section, () => {
+    const visible = { OR: [{ moderation: "PUBLISHED" }, { moderation: "REVIEW", authorId: userId }] };
+    const person = { include: { profile: { include: { tier: true } } } };
+    const reactions = { include: { user: { select: { name: true } } } };
+    return db.post.findMany({
+      where: {
+        parentId: null,
+        ...visible,
+        community: {
+          kind: { not: "PENDING" },
+          ...(slug ? { slug } : { OR: [{ kind: "GENERAL" }, { members: { some: { userId } } }] }),
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      include: {
+        community: { select: { slug: true, name: true } },
+        author: person,
+        reactions,
+        replies: { where: visible, orderBy: { createdAt: "asc" }, include: { author: person, reactions } },
+      },
+    });
+  });
+}
+
 export async function getChapterWall(slug: string, userId: string) {
   return sectionCache(`comunidad-${slug}-${userId}`, TTL.section, async () => {
   const community = await db.community.findUniqueOrThrow({

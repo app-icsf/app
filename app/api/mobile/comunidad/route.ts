@@ -13,6 +13,7 @@ export async function GET(req: NextRequest) {
       name: m.community.name,
       kind: m.community.kind,
       members: m.community._count.members,
+      description: m.community.description,
       unread: m.unread,
       lastPost: m.community.posts[0]
         ? {
