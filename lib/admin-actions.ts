@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { db } from "./db";
 import { requirePermission } from "./session";
 import { audit, notify } from "./notify";
-import { slugify, unlockExplorador } from "./slug";
+import { awardBadges } from "./badges";
+import { slugify } from "./slug";
 import { resolvePlace } from "./places";
 import { notifyQuestion, notifyReply } from "./community";
 import { sendPush } from "./push";
@@ -124,8 +125,8 @@ export async function adminReviewTravel(logId: string, approve: boolean) {
     data: { status: approve ? "VERIFIED" : "REJECTED", reviewedById: me.id },
   });
   if (approve) {
-    await unlockExplorador(log.userId);
     await notify(log.userId, "ACHIEVEMENT", "Viaje verificado", `${log.city}, ${log.country}`, "/yo/logros/explorador");
+    await awardBadges(log.userId);
   } else {
     await notify(log.userId, "COMMUNITY", "Viaje no verificado", `${log.city}, ${log.country}`, "/yo/logros/explorador");
   }
@@ -259,6 +260,7 @@ export async function adminResolveReview(postId: string, approve: boolean) {
   );
   if (approve && post.kind === "QUESTION") await notifyQuestion(post);
   if (approve && post.parentId) await notifyReply(post);
+  if (approve) await awardBadges(post.authorId);
   await audit(me.id, approve ? "post.approve" : "post.reject", postId);
   revalidateAdmin();
   revalidatePath("/");

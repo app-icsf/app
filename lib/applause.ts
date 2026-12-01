@@ -1,5 +1,6 @@
 // Aplausos de bienvenida y regalos de cumpleaños. Cada uno es un aviso (APPLAUSE o BIRTHDAY): el enlace
 // apunta a quien lo envía y queda «sin leer» hasta que la persona lo ha visto en pantalla.
+import { awardBadges } from "./badges";
 import { db } from "./db";
 import { birthdayKey, GIFTS, isGift, type Gift } from "./gifts";
 import { touchUsers } from "./local-cache";
@@ -45,6 +46,7 @@ export async function sendApplause(fromUserId: string, toSlug: string, message?:
   await db.notification.create({ data: { userId: target.userId, type: TYPE, title, body, link } });
   touchUsers([target.userId, fromUserId]);
   sendPush([target.userId], { title, body, link, data: { type: "applause" } });
+  await awardBadges(fromUserId);
   return { notice: "Aplausos enviados." };
 }
 
@@ -71,6 +73,7 @@ export async function sendGift(fromUserId: string, toSlug: string, gift: string,
   await db.notification.create({ data: { userId: target.userId, type: BIRTHDAY, title, body, link } });
   touchUsers([target.userId, fromUserId]);
   sendPush([target.userId], { title, body, link, data: { type: "birthday" } });
+  await awardBadges(fromUserId);
   return { notice: `Le mandaste ${phrase} ${emoji}` };
 }
 

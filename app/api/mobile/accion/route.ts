@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { awardBadges } from "@/lib/badges";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getMyProfile } from "@/lib/data";
@@ -60,6 +61,7 @@ async function run(uid: string, input: z.infer<typeof body>): Promise<Record<str
       if (!conn || conn.toId !== me.id) throw new Rejected("Esa solicitud ya no existe.", 404);
       if (input.accept) {
         await db.connection.update({ where: { id: conn.id }, data: { status: "ACCEPTED" } });
+        await awardBadges(conn.from.userId, uid);
         await notify(conn.from.userId, "COMMUNITY", `${await myName()} aceptó tu conexión`, undefined, `/miembros/${me.slug}`);
       } else {
         await db.connection.delete({ where: { id: conn.id } });
@@ -89,6 +91,7 @@ async function run(uid: string, input: z.infer<typeof body>): Promise<Record<str
       const review = mod.decision === "review";
       await db.post.create({ data: { communityId: input.communityId, authorId: uid, kind: "CHAPTER_WALL", body: input.body, moderation: review ? "REVIEW" : "PUBLISHED" } });
       if (review) await sendToReview(uid, input.body);
+      else await awardBadges(uid);
       return { notice: review ? REVIEW_NOTICE : null };
     }
     case "responder": {
@@ -102,7 +105,10 @@ async function run(uid: string, input: z.infer<typeof body>): Promise<Record<str
         data: { communityId: parent.communityId, parentId: parent.id, authorId: uid, kind: "REPLY", body: input.body, moderation: review ? "REVIEW" : "PUBLISHED" },
       });
       if (review) await sendToReview(uid, input.body);
-      else await notifyReply(reply);
+      else {
+        await notifyReply(reply);
+        await awardBadges(uid);
+      }
       return { notice: review ? REVIEW_NOTICE : null };
     }
     case "proponerGrupo": {
@@ -140,6 +146,7 @@ async function run(uid: string, input: z.infer<typeof body>): Promise<Record<str
         if (catalog.some((t) => t.id === topicId)) await db.postTopic.create({ data: { postId: post.id, topicId } });
       }
       await notifyQuestion(post);
+      await awardBadges(uid);
       return { id: post.id };
     }
     case "proponerEvento": {

@@ -11,6 +11,7 @@ import type { PermissionKey } from "./constants";
 import { slugify } from "./slug";
 import { resolvePlace } from "./places";
 import { moderateText, REVIEW_NOTICE } from "./openai";
+import { awardBadges } from "./badges";
 import { deleteOwnPost } from "./post-delete";
 import { notifyQuestion, notifyReply, questionCommunityId, replyTarget } from "./community";
 
@@ -71,6 +72,7 @@ export async function respondToConnection(connectionId: string, accept: boolean,
   if (conn.toId !== myProfile.id) return;
   if (accept) {
     await db.connection.update({ where: { id: connectionId }, data: { status: "ACCEPTED" } });
+    await awardBadges(conn.from.userId, me.id);
     await notify(conn.from.userId, "COMMUNITY", `${me.name} aceptó tu conexión`, undefined, `/miembros/${myProfile.slug}`);
   } else {
     await db.connection.delete({ where: { id: connectionId } });
@@ -126,6 +128,7 @@ export async function postToChapterWall(communityId: string, body: string, path:
     await sendToReview(me.id, body);
     redirect(`${path}?estado=revision`);
   }
+  await awardBadges(me.id);
   await revalidate(path);
 }
 
@@ -146,6 +149,7 @@ export async function replyToPost(postId: string, body: string, path: string) {
     redirect(`${path}?estado=revision`);
   }
   await notifyReply(reply);
+  await awardBadges(me.id);
   await revalidate(path);
 }
 
@@ -167,6 +171,7 @@ export async function publishPost(formData: FormData) {
     redirect(`/comunidad/publicar?estado=revision`);
   }
   const community = await db.community.findUnique({ where: { id: communityId } });
+  await awardBadges(me.id);
   clearLocalCache();
   revalidatePath("/");
   revalidatePath("/comunidad");
@@ -316,6 +321,7 @@ export async function postQuestion(formData: FormData, path: string) {
   const post = await db.post.create({ data: { authorId: me.id, kind: "QUESTION", body, scopeId, communityId } });
   for (const topicId of new Set(topicIds.filter(Boolean))) await db.postTopic.create({ data: { postId: post.id, topicId } });
   await notifyQuestion(post);
+  await awardBadges(me.id);
   await revalidate(path);
   revalidatePath("/comunidad");
   return { id: post.id };

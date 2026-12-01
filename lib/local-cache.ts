@@ -24,7 +24,7 @@ const g = globalThis as unknown as {
 };
 const state = (g.icsfVersion ??= { boot: Date.now().toString(36), all: 0, writes: 0, stable: 0, users: new Map(), held: new Map() });
 
-/** Secciones fijas (Academy, logros, credencial): solo cambian cuando se llama a `changedStable`. */
+/** Secciones fijas (Academy, credencial): solo cambian cuando se llama a `changedStable`. */
 export function stableVersion() {
   return `${state.boot}.${state.stable}`;
 }

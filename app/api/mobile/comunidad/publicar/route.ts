@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { awardBadges } from "@/lib/badges";
 import { z } from "zod";
 import { notify } from "@/lib/notify";
 import { moderateText } from "@/lib/openai";
@@ -40,6 +41,7 @@ export async function POST(req: NextRequest) {
     const reviewers = await db.user.findMany({ where: { role: { key: { in: ["admin", "country_rep"] } }, id: { not: uid } }, select: { id: true } });
     for (const r of reviewers) await notify(r.id, "COMMUNITY", "Texto en revisión", parsed.data.body.slice(0, 160), "/admin/revision");
   }
+  if (!review) await awardBadges(uid);
   clearLocalCache();
   return NextResponse.json({ ok: true, id: post.id, moderation: post.moderation });
 }
