@@ -3,7 +3,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-const ROOTS = ["/", "/comunidad", "/mapa", "/descubrir", "/yo", "/eventos", "/mensajes", "/academy"];
 const ITEMS = [
   { href: "/comunidad/publicar", icon: "edit_note", label: "Publicar" },
   { href: "/preguntar", icon: "help", label: "Preguntar" },
@@ -14,7 +13,8 @@ const ITEMS = [
 export default function CreateFab() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  if (!ROOTS.includes(path)) return null;
+  // Solo en Inicio.
+  if (path !== "/") return null;
   return (
     <div className="fixed bottom-24 z-40 flex flex-col items-end gap-2" style={{ right: "max(1.25rem, calc((100vw - 480px) / 2 + 1.25rem))" }}>
       {open && (
