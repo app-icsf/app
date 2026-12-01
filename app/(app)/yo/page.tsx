@@ -120,6 +120,7 @@ export default async function Yo() {
                       id: a.id,
                       name: a.name,
                       emoji: a.emoji,
+                      image: a.image,
                       unlocked: a.unlocks.length > 0,
                       how: a.description ?? "",
                       done: a.done ?? "",

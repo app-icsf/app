@@ -8,6 +8,7 @@ import ProgressBar from "@/components/ProgressBar";
 import Pill from "@/components/Pill";
 import { pct, longDate } from "@/lib/format";
 import { BADGE_RULES } from "@/lib/badge-rules";
+import BadgeMedal from "@/components/BadgeMedal";
 
 export default async function FamiliaLogro({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -45,7 +46,7 @@ export default async function FamiliaLogro({ params }: { params: Promise<{ slug:
           <SectionLabel>Desbloqueadas · {unlocked.length}</SectionLabel>
           {unlocked.map((a) => (
             <Link key={a.id} href={`/yo/logros/desbloqueado/${a.unlocks[0].achievementId}`} className="flex items-start gap-3 bg-surface-container-lowest rounded-xl p-3.5 border border-border-subtle">
-              <span className="text-[22px] shrink-0" aria-hidden>{a.emoji}</span>
+              <BadgeMedal image={a.image} emoji={a.emoji} unlocked size={48} />
               <div className="min-w-0"><p className="font-label-lg text-label-lg text-on-surface">{a.name}</p>{a.done && <p className="text-body-sm text-body-sm text-on-surface-variant">{a.done}</p>}<p className="text-label-sm text-label-sm text-outline mt-0.5">Ganada el {longDate(a.unlocks[0].unlockedAt)}</p></div>
             </Link>
           ))}
@@ -56,7 +57,7 @@ export default async function FamiliaLogro({ params }: { params: Promise<{ slug:
             <SectionLabel>Bloqueadas</SectionLabel>
             {locked.map((a) => (
               <div key={a.id} className="flex items-start gap-3 bg-surface-container-low rounded-xl p-3.5 opacity-80">
-                <span className="material-symbols-outlined text-[22px] text-outline shrink-0 mt-0.5">lock</span>
+                <BadgeMedal image={a.image} emoji={a.emoji} unlocked={false} size={48} />
                 <div className="min-w-0"><p className="font-label-lg text-label-lg text-on-surface">{a.name}</p>{a.description && <p className="text-body-sm text-body-sm text-on-surface-variant">{a.description}</p>}<p className="text-label-sm text-label-sm text-outline mt-0.5">{a.hint}</p></div>
               </div>
             ))}

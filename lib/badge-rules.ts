@@ -1,6 +1,8 @@
 // Catálogo de insignias. El orden dentro de cada categoría es su nivel (tier) en la base:
 // cambiarlo de lugar cambiaría el significado de las que ya se ganaron.
 
+import images from "./badge-images.json";
+
 export type Metric =
   | "welcomes" | "gifts" | "cakes" | "posts" | "questions" | "answers" | "lessons" | "reactions" | "liked"
   | "connections" | "chats" | "events" | "profile" | "proposals" | "groups"
@@ -134,6 +136,13 @@ export const BADGE_RULES: Record<string, Category> = {
   },
 };
 
+/** Dirección de la imagen de esa insignia, si ya se importó (scripts/import-badges.py). */
+export function badgeImage(slug: string, tier: number) {
+  const key = `${slug}-${String(tier).padStart(2, "0")}`;
+  const version = (images as Record<string, string>)[key];
+  return version ? `/insignias/${key}.webp?v=${version}` : null;
+}
+
 export function badgeFor(slug: string, tier: number): Badge | undefined {
   return BADGE_RULES[slug]?.badges[tier - 1];
 }
@@ -159,6 +168,7 @@ export function withBadge<T extends { name: string; description: string | null; 
     description: badge?.how ?? row.description,
     goal: badge?.goal ?? row.goal,
     emoji: badge?.emoji ?? "🏅",
+    image: badgeImage(slug, row.tier),
     done: badge?.done ?? row.description,
     count: badge ? Math.min(count, badge.goal) : 0,
     hint: badge ? badgeHint(badge, count) : null,

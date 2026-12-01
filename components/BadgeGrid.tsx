@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
+import BadgeMedal from "./BadgeMedal";
 
-export type BadgeView = { id: string; name: string; emoji: string; unlocked: boolean; how: string; done: string; hint: string | null; percent: number; date: string | null };
+export type BadgeView = { id: string; name: string; emoji: string; image: string | null; unlocked: boolean; how: string; done: string; hint: string | null; percent: number; date: string | null };
 
 /** Medallas de una categoría. Al tocar una se explica cómo se gana o qué se hizo para tenerla. */
 export default function BadgeGrid({ family, badges }: { family: string; badges: BadgeView[] }) {
@@ -14,9 +15,7 @@ export default function BadgeGrid({ family, badges }: { family: string; badges: 
         {badges.map((badge) => (
           <li key={badge.id}>
             <button type="button" aria-label={`${badge.name}, ${badge.unlocked ? "desbloqueada" : "bloqueada"}`} onClick={() => { setOpen(badge); dialog.current?.showModal(); }} className="w-full flex flex-col items-center gap-1 text-center">
-              <span className={`w-12 h-12 rounded-full flex items-center justify-center border-2 ${badge.unlocked ? "border-ambassador-gold bg-honor-amber-soft text-[24px]" : "border-border-subtle bg-surface-container-low text-outline"}`}>
-                {badge.unlocked ? <span aria-hidden>{badge.emoji}</span> : <span className="material-symbols-outlined text-[22px]" aria-hidden>lock</span>}
-              </span>
+              <BadgeMedal image={badge.image} emoji={badge.emoji} unlocked={badge.unlocked} size={56} />
               <span className={`font-label-sm text-label-sm leading-tight line-clamp-2 ${badge.unlocked ? "text-on-surface" : "text-outline"}`}>{badge.name}</span>
             </button>
           </li>
@@ -25,7 +24,7 @@ export default function BadgeGrid({ family, badges }: { family: string; badges: 
       <dialog ref={dialog} onClick={(e) => e.target === dialog.current && dialog.current?.close()} className="w-[min(92vw,360px)] rounded-2xl p-0 bg-surface-container-lowest text-on-surface backdrop:bg-black/50">
         {open && (
           <div className="flex flex-col items-center gap-2 p-6 text-center">
-            <span className={`w-20 h-20 rounded-full flex items-center justify-center border-4 text-[40px] ${open.unlocked ? "border-ambassador-gold bg-honor-amber-soft" : "border-border-subtle bg-surface-container-low grayscale opacity-60"}`} aria-hidden>{open.emoji}</span>
+            <BadgeMedal image={open.image} emoji={open.emoji} unlocked={open.unlocked} size={128} />
             <p className="font-headline-sm text-headline-sm font-bold">{open.name}</p>
             <p className="text-label-sm text-label-sm uppercase tracking-wider text-secondary">{family} · {open.unlocked ? "Desbloqueada" : "Bloqueada"}</p>
             <p className="text-label-md text-label-md text-on-surface-variant mt-2">{open.unlocked ? "Lo que hiciste" : "Cómo ganarla"}</p>

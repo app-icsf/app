@@ -1,3 +1,4 @@
+import { mobileBadge } from "@/lib/badge-view";
 import { awardBadges } from "@/lib/badges";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -73,17 +74,7 @@ export async function GET(req: NextRequest) {
         slug: family.slug,
         name: family.name,
         description: family.description,
-        achievements: family.achievements.map((item) => ({
-          name: item.name,
-          emoji: item.emoji,
-          how: item.description,
-          done: item.done,
-          goal: item.goal,
-          count: item.count,
-          hint: item.hint,
-          unlocked: item.unlocks.length > 0,
-          unlockedAt: item.unlocks[0]?.unlockedAt.toISOString() ?? null,
-        })),
+        achievements: family.achievements.map((item) => mobileBadge(origin, item)),
         unlocked: family.achievements.filter((item) => item.unlocks.length > 0).length,
         total: family.achievements.length,
       })),
