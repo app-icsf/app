@@ -12,7 +12,7 @@ import { federationVerifyUrl } from "@/lib/verify-links";
 
 export default async function Yo() {
   const user = await requireUser();
-  const [{ families, totalUnlocked, inProgress }, profile, incoming, academy, credential] = await Promise.all([
+  const [{ families, totalUnlocked }, profile, incoming, academy, credential] = await Promise.all([
     getAchievementsHome(user.id),
     getMyProfile(user.id),
     getIncomingConnections(user.id),
@@ -21,6 +21,7 @@ export default async function Yo() {
   ]);
   const isAdmin = user.role === "admin" || user.perms.includes("users.write");
   const isRep = user.role === "country_rep";
+  const totalBadges = families.reduce((n, f) => n + f.achievements.length, 0);
 
   return (
     <>
@@ -96,41 +97,35 @@ export default async function Yo() {
             </Link>
           </div>
 
-          <section className="w-full bg-surface-card rounded-xl card-elevated p-space-md">
-            <div className="grid grid-cols-3 gap-space-sm text-center">
-              <div className="flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container-low">
-                <span className="font-headline-md text-headline-md text-primary-container font-bold">{totalUnlocked}</span>
-                <span className="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Obtenidos</span>
-              </div>
-              <div className="flex flex-col items-center justify-center p-2 rounded-lg bg-secondary/10">
-                <span className="font-headline-md text-headline-md text-secondary font-bold">{inProgress}</span>
-                <span className="font-label-sm text-label-sm text-secondary font-semibold mt-0.5">En curso</span>
-              </div>
-              <div className="flex flex-col items-center justify-center p-2 rounded-lg bg-surface-container-low">
-                <span className="font-headline-md text-headline-md text-primary-container font-bold">{families.length}</span>
-                <span className="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Familias</span>
-              </div>
-            </div>
-          </section>
-
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-headline-sm text-headline-sm font-bold">Familias de Acreditación</h2>
-              <span className="font-label-md text-label-md text-on-surface-variant">{families.length} activas</span>
+              <h2 className="font-headline-sm text-headline-sm font-bold">Logros</h2>
+              <span className="font-label-md text-label-md text-on-surface-variant">{totalUnlocked} de {totalBadges} insignias</span>
             </div>
+            <ProgressBar percent={pct(totalUnlocked, totalBadges)} height="h-2" />
             {families.map((f) => {
               const unlocked = f.achievements.filter((a) => a.unlocks.length).length;
-              const last = [...f.achievements].reverse().find((a) => a.unlocks.length);
-              const p = pct(unlocked, f.achievements.length);
               return (
-                <Link key={f.id} href={`/yo/logros/${f.slug}`} className="block bg-surface-card rounded-xl p-space-md card-elevated space-y-2">
+                <Link key={f.id} href={`/yo/logros/${f.slug}`} className="block bg-surface-card rounded-xl p-space-md card-elevated space-y-3">
                   <div className="flex items-center gap-3">
                     <IconCircle icon={f.icon} tone="primary" />
                     <div className="min-w-0 flex-1"><p className="font-label-lg text-label-lg text-on-surface">{f.name}</p><p className="text-body-sm text-body-sm text-on-surface-variant">{f.description}</p></div>
-                    <div className="text-right shrink-0"><p className="font-label-lg text-label-lg text-on-surface">{unlocked}/{f.achievements.length}</p><p className="text-label-sm text-label-sm text-secondary font-bold">{p}%</p></div>
+                    <p className="shrink-0 font-label-lg text-label-lg text-secondary">{unlocked}/{f.achievements.length}</p>
                   </div>
-                  <ProgressBar percent={p} />
-                  {last && <p className="text-label-sm text-label-sm text-on-surface-variant">Último: <span className="text-on-surface font-medium">{last.name}</span></p>}
+                  <ul className="grid grid-cols-4 gap-x-2 gap-y-3">
+                    {f.achievements.map((a) => {
+                      const open = a.unlocks.length > 0;
+                      return (
+                        <li key={a.id} className="flex flex-col items-center gap-1 text-center">
+                          <span className={`w-12 h-12 rounded-full flex items-center justify-center border-2 ${open ? "border-ambassador-gold bg-honor-amber-soft text-on-tertiary-container" : "border-border-subtle bg-surface-container-low text-outline"}`}>
+                            <span className="material-symbols-outlined text-[22px]" aria-hidden>{open ? f.icon : "lock"}</span>
+                          </span>
+                          <span className={`font-label-sm text-label-sm leading-tight ${open ? "text-on-surface" : "text-outline"}`}>{a.name.replace(`${f.name} · `, "")}</span>
+                          <span className="sr-only">{open ? "Desbloqueada" : "Bloqueada"}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </Link>
               );
             })}

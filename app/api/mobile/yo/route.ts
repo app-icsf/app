@@ -71,6 +71,8 @@ export async function GET(req: NextRequest) {
       families: achievements.families.map((family) => ({
         slug: family.slug,
         name: family.name,
+        description: family.description,
+        achievements: family.achievements.map((item) => ({ name: item.name, unlocked: item.unlocks.length > 0 })),
         unlocked: family.achievements.filter((item) => item.unlocks.length > 0).length,
         total: family.achievements.length,
       })),

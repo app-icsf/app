@@ -23,26 +23,26 @@ export default async function FamiliaLogro({ params }: { params: Promise<{ slug:
 
   return (
     <>
-      <DetailHeader title="Detalle de familia" />
+      <DetailHeader title="Insignias" />
       <main className="flex-1 w-full bg-surface pt-16 pb-safe px-margin py-5 space-y-6">
         <section className="space-y-2">
           <p className="text-label-sm text-label-sm uppercase tracking-wider text-secondary">Ruta Oficial ICSF</p>
           <h1 className="font-headline-lg text-headline-lg text-on-surface">{family.name}</h1>
           <p className="text-body-md text-body-md text-on-surface-variant">{family.description}</p>
-          <div className="flex items-center justify-between pt-1"><p className="font-label-lg text-label-lg text-on-surface">Progreso de la familia</p><p className="font-label-lg text-label-lg text-secondary">{unlocked.length} de {family.achievements.length} hitos ({percent}%)</p></div>
+          <div className="flex items-center justify-between pt-1"><p className="font-label-lg text-label-lg text-on-surface">Tu progreso</p><p className="font-label-lg text-label-lg text-secondary">{unlocked.length} de {family.achievements.length} insignias ({percent}%)</p></div>
           <ProgressBar percent={percent} height="h-2" />
         </section>
 
         {nextGoal && (
           <section className="bg-surface-container-lowest rounded-xl p-space-md border border-secondary/30 space-y-2">
-            <p className="text-label-sm text-label-sm uppercase tracking-wider text-ambassador-gold">Próximo hito en camino · Nivel Activo</p>
+            <p className="text-label-sm text-label-sm uppercase tracking-wider text-ambassador-gold">Siguiente insignia</p>
             <p className="font-headline-sm text-headline-sm text-on-surface">{nextGoal.name}</p>
-            <p className="text-body-sm text-body-sm text-on-surface-variant leading-relaxed">Te {remaining === 1 ? "falta 1 registro verificado más" : `faltan ${remaining} registros verificados más`} de actividad profesional para certificar este hito de la federación.</p>
+            <p className="text-body-sm text-body-sm text-on-surface-variant leading-relaxed">{isExplorador ? `${remaining === 1 ? "Te falta 1 viaje verificado" : `Te faltan ${remaining} viajes verificados`} para desbloquearla.` : "Todavía bloqueada."}</p>
           </section>
         )}
 
         <section className="space-y-2">
-          <SectionLabel>Logros Obtenidos · {unlocked.length} validados</SectionLabel>
+          <SectionLabel>Desbloqueadas · {unlocked.length}</SectionLabel>
           {unlocked.map((a) => (
             <Link key={a.id} href={`/yo/logros/desbloqueado/${a.unlocks[0].achievementId}`} className="flex items-start gap-3 bg-surface-container-lowest rounded-xl p-3.5 border border-border-subtle">
               <span className="material-symbols-outlined text-[22px] text-secondary shrink-0 mt-0.5">military_tech</span>
@@ -53,7 +53,7 @@ export default async function FamiliaLogro({ params }: { params: Promise<{ slug:
 
         {locked.length > 0 && (
           <section className="space-y-2">
-            <SectionLabel>Logros por descubrir</SectionLabel>
+            <SectionLabel>Bloqueadas</SectionLabel>
             {locked.map((a) => (
               <div key={a.id} className="flex items-start gap-3 bg-surface-container-low rounded-xl p-3.5 opacity-80">
                 <span className="material-symbols-outlined text-[22px] text-outline shrink-0 mt-0.5">lock</span>
@@ -66,7 +66,7 @@ export default async function FamiliaLogro({ params }: { params: Promise<{ slug:
         {isExplorador && (
           <section className="space-y-3 border-t border-border-subtle pt-5">
             <h2 className="font-headline-sm text-headline-sm text-on-surface">Nuevo Registro de Viaje</h2>
-            <p className="text-body-sm text-body-sm text-on-surface-variant">Adjunta los datos de tu participación para sumar a tu próximo hito.</p>
+            <p className="text-body-sm text-body-sm text-on-surface-variant">Adjunta los datos de tu participación para sumar a tu próxima insignia.</p>
             <form action={async (fd: FormData) => { "use server"; await submitTravelLog(fd, path); }} className="space-y-3">
               <div className="grid grid-cols-2 gap-2.5">
                 <input name="city" required placeholder="Ciudad (ej. Lima)" className="h-12 rounded-lg bg-surface-container-lowest border border-border-subtle px-4 text-body-md" />

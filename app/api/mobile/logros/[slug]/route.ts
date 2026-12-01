@@ -8,7 +8,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const { slug } = await ctx.params;
   if (!(await db.achievementFamily.findUnique({ where: { slug }, select: { id: true } }))) {
-    return NextResponse.json({ error: "No encontramos esa familia." }, { status: 404 });
+    return NextResponse.json({ error: "No encontramos esos logros." }, { status: 404 });
   }
   const { family, activityTypes, travelLogs } = await getAchievementFamily(slug, uid);
   return NextResponse.json({
