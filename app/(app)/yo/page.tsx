@@ -8,6 +8,7 @@ import ProgressBar from "@/components/ProgressBar";
 import IconCircle from "@/components/IconCircle";
 import Avatar from "@/components/Avatar";
 import { pct } from "@/lib/format";
+import { federationVerifyUrl } from "@/lib/verify-links";
 
 export default async function Yo() {
   const user = await requireUser();
@@ -143,7 +144,7 @@ export default async function Yo() {
               <span className="material-symbols-outlined text-outline">chevron_right</span>
             </Link>
             {credential && (
-              <a href={`/credencial/verificar/${credential.verifyCode}`} className="flex items-center gap-3 bg-surface-card rounded-xl p-3.5 card-elevated">
+              <a href={federationVerifyUrl(credential.number) ?? `/credencial/verificar/${credential.verifyCode}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 bg-surface-card rounded-xl p-3.5 card-elevated">
                 <span className="material-symbols-outlined text-ambassador-gold">verified_user</span>
                 <span className="flex-1 font-label-lg text-label-lg">Verificación pública</span>
                 <span className="material-symbols-outlined text-outline">chevron_right</span>

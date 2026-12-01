@@ -5,6 +5,7 @@ import { getAcademyHome, getAchievementsHome, getCredential, getEditCatalogs, ge
 import { changedStable, clearLocalCache } from "@/lib/local-cache";
 import { resolvePlace } from "@/lib/places";
 import { absoluteUrl, readMobileUser, publicOrigin } from "@/lib/mobile-auth";
+import { federationVerifyUrl } from "@/lib/verify-links";
 
 const profileBody = z.object({
   name: z.string().trim().min(1).max(120),
@@ -62,7 +63,7 @@ export async function GET(req: NextRequest) {
       ? { programTitle: academy.enrollment.program.title, progressPct: academy.progressPct, nextModuleTitle: academy.nextModule?.title ?? null }
       : { openPrograms: academy.openPrograms.map((program) => ({ id: program.id, title: program.title, modules: program._count.modules })) },
     credential: credential
-      ? { number: credential.number, title: credential.title, status: credential.status, verifyCode: credential.verifyCode, issuedAt: credential.issuedAt.toISOString(), expiresAt: credential.expiresAt?.toISOString() ?? null }
+      ? { number: credential.number, title: credential.title, status: credential.status, verifyCode: credential.verifyCode, verifyUrl: federationVerifyUrl(credential.number) ?? new URL(`/credencial/verificar/${credential.verifyCode}`, origin).toString(), issuedAt: credential.issuedAt.toISOString(), expiresAt: credential.expiresAt?.toISOString() ?? null }
       : null,
     achievements: {
       totalUnlocked: achievements.totalUnlocked,
