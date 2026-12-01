@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { getHomeFeed } from "@/lib/data";
-import { celebrate, toggleRsvp } from "@/lib/actions";
+import { toggleRsvp } from "@/lib/actions";
 import RootHeader from "@/components/RootHeader";
 import Avatar from "@/components/Avatar";
 import TierBadge from "@/components/TierBadge";
 import ApplauseButton from "@/components/ApplauseButton";
+import GiftButton from "@/components/GiftButton";
 import Highlight, { roundAction } from "@/components/Highlight";
 import ProgressBar from "@/components/ProgressBar";
 import { timeAgo, dayMonth, clockTime } from "@/lib/format";
@@ -14,13 +15,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const user = await requireUser();
   const { error } = await searchParams;
   const {
-    me, birthdayToday, newMembers = [], publication, threads, event, myRsvp, suggestion,
+    me, birthdays = [], newMembers = [], publication, threads, event, myRsvp, suggestion,
     academy, agenda, memberCount, credential, unlockCount, goingCount,
   } = await getHomeFeed(user.id);
   const first = (me.user.name ?? user.name ?? "").split(" ")[0] || "colega";
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches";
-  const hoyCards = [birthdayToday, ...newMembers, publication].filter(Boolean);
+  const hoyCards = [...birthdays, ...newMembers, publication].filter(Boolean);
   const { enrollment, progressPct, nextModule, doneModules, totalModules } = academy;
   const liveEvent = event;
 
@@ -155,11 +156,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                 </div>
               )}
 
-              {birthdayToday && (
-                <Highlight person={birthdayToday.user.name} photo={birthdayToday.avatarUrl} kicker="Cumpleaños" place={birthdayToday.city} title={birthdayToday.user.name} subtitle="Cumple años hoy">
-                  <form action={async () => { "use server"; await celebrate(birthdayToday.userId, "/"); }}><button aria-label="Felicitar" className={roundAction}><span className="material-symbols-outlined text-[22px]">celebration</span></button></form>
+              {birthdays.map((b) => (
+                <Highlight key={b.userId} person={b.user.name} photo={b.avatarUrl} kicker="Cumpleaños" place={b.city} title={`Hoy cumple años ${b.user.name}`} subtitle={`¡Mándale algo a ${b.user.name.split(" ")[0]}!`}>
+                  <GiftButton name={b.user.name} slug={b.slug} gifted={b.gifted} />
                 </Highlight>
-              )}
+              ))}
               {newMembers.map((m) => (
                 <Highlight key={m.id} person={m.name} photo={m.profile?.avatarUrl} kicker="Hito de la red" place={m.profile?.city} title={`${m.name} se unió a la federación`} subtitle={`¡Dale la bienvenida a ${m.name.split(" ")[0]}!`}>
                   {m.profile && <ApplauseButton name={m.name} slug={m.profile.slug} avatarUrl={m.profile.avatarUrl} applauded={m.applauded} />}

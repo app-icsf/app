@@ -1,6 +1,7 @@
-// Aplausos de bienvenida. Cada uno es un aviso de tipo APPLAUSE: el enlace apunta a quien lo envía
-// y queda «sin leer» hasta que la persona lo ha visto en pantalla.
+// Aplausos de bienvenida y regalos de cumpleaños. Cada uno es un aviso (APPLAUSE o BIRTHDAY): el enlace
+// apunta a quien lo envía y queda «sin leer» hasta que la persona lo ha visto en pantalla.
 import { db } from "./db";
+import { birthdayKey, GIFTS, isGift, type Gift } from "./gifts";
 import { touchUsers } from "./local-cache";
 import { moderateText } from "./openai";
 import { sendPush } from "./push";
@@ -10,7 +11,19 @@ const WELCOME = "¡Te damos la bienvenida a ICSF!";
 export const APPLAUSE_MAX = 140;
 const linkFrom = (slug: string) => `/miembros/${slug}?aplauso=1`;
 
-export type ReceivedApplause = { id: string; name: string; slug: string; avatarUrl: string | null; message: string };
+const BIRTHDAY = "BIRTHDAY";
+const HAPPY = "¡Feliz cumpleaños!";
+const giftLinks = (slug: string) => `/miembros/${slug}?regalo=`;
+/** Un regalo por cumpleaños: se miran solo los de estos días. */
+const thisBirthday = () => ({ gte: new Date(Date.now() - 3 * 86400000) });
+
+export type ReceivedApplause = { id: string; name: string; slug: string; avatarUrl: string | null; message: string; gift: Gift | null };
+
+async function badMessage(text: string) {
+  if (!text) return null;
+  const mod = await moderateText(text);
+  return mod.decision === "clarify" || mod.decision === "review" ? (mod.decision === "clarify" && mod.notice) || "Escribe el mensaje de otra forma." : null;
+}
 
 export async function sendApplause(fromUserId: string, toSlug: string, message?: string): Promise<{ notice: string } | { error: string }> {
   const [target, sender] = await Promise.all([
@@ -24,11 +37,9 @@ export async function sendApplause(fromUserId: string, toSlug: string, message?:
   if (await db.notification.findFirst({ where: { userId: target.userId, type: TYPE, link }, select: { id: true } })) {
     return { notice: "Ya le habías enviado tus aplausos." };
   }
-  const text = message?.trim().slice(0, APPLAUSE_MAX);
-  if (text) {
-    const mod = await moderateText(text);
-    if (mod.decision === "clarify" || mod.decision === "review") return { error: (mod.decision === "clarify" && mod.notice) || "Escribe el mensaje de otra forma." };
-  }
+  const text = message?.trim().slice(0, APPLAUSE_MAX) ?? "";
+  const rejected = await badMessage(text);
+  if (rejected) return { error: rejected };
   const title = `${sender.user.name} te da la bienvenida 👏`;
   const body = text || WELCOME;
   await db.notification.create({ data: { userId: target.userId, type: TYPE, title, body, link } });
@@ -37,9 +48,37 @@ export async function sendApplause(fromUserId: string, toSlug: string, message?:
   return { notice: "Aplausos enviados." };
 }
 
-/** Los que todavía no ha visto, del más antiguo al más nuevo. */
-export async function pendingApplause(userId: string): Promise<ReceivedApplause[]> {
-  const rows = await db.notification.findMany({ where: { userId, type: TYPE, readAt: null }, orderBy: { createdAt: "asc" }, take: 5 });
+export async function sendGift(fromUserId: string, toSlug: string, gift: string, message?: string): Promise<{ notice: string } | { error: string }> {
+  if (!isGift(gift)) return { error: "Elige qué quieres mandar." };
+  const [target, sender] = await Promise.all([
+    db.profile.findUnique({ where: { slug: toSlug }, select: { userId: true, birthday: true, user: { select: { status: true } } } }),
+    db.profile.findUnique({ where: { userId: fromUserId }, select: { slug: true, user: { select: { name: true } } } }),
+  ]);
+  if (!target || target.user.status !== "ACTIVE" || !sender) return { error: "No encontramos a este miembro." };
+  if (target.userId === fromUserId) return { error: "Los regalos son para otra persona." };
+  if (target.birthday !== birthdayKey()) return { error: "Hoy no es su cumpleaños." };
+  const prefix = giftLinks(sender.slug);
+  if (await db.notification.findFirst({ where: { userId: target.userId, type: BIRTHDAY, link: { startsWith: prefix }, createdAt: thisBirthday() }, select: { id: true } })) {
+    return { notice: "Ya le habías enviado tu felicitación." };
+  }
+  const text = message?.trim().slice(0, APPLAUSE_MAX) ?? "";
+  const rejected = await badMessage(text);
+  if (rejected) return { error: rejected };
+  const { emoji, phrase } = GIFTS[gift];
+  const title = `${sender.user.name} te mandó ${phrase} ${emoji}`;
+  const body = text || HAPPY;
+  const link = `${prefix}${gift}`;
+  await db.notification.create({ data: { userId: target.userId, type: BIRTHDAY, title, body, link } });
+  touchUsers([target.userId, fromUserId]);
+  sendPush([target.userId], { title, body, link, data: { type: "birthday" } });
+  return { notice: `Le mandaste ${phrase} ${emoji}` };
+}
+
+/** Los que todavía no ha visto, del más antiguo al más nuevo. Los APK anteriores no piden regalos. */
+export async function pendingApplause(userId: string, withGifts = false): Promise<ReceivedApplause[]> {
+  const applause = { type: TYPE };
+  const kinds = withGifts ? [applause, { type: BIRTHDAY, link: { contains: "?regalo=" } }] : [applause];
+  const rows = await db.notification.findMany({ where: { userId, readAt: null, OR: kinds }, orderBy: { createdAt: "asc" }, take: 5 });
   if (!rows.length) return [];
   const slugOf = (link: string | null) => link?.split("?")[0].split("/")[2] ?? "";
   const senders = await db.profile.findMany({
@@ -49,13 +88,22 @@ export async function pendingApplause(userId: string): Promise<ReceivedApplause[
   return rows.map((row) => {
     const slug = slugOf(row.link);
     const sender = senders.find((s) => s.slug === slug);
-    return { id: row.id, slug, name: sender?.user.name ?? "Un miembro", avatarUrl: sender?.avatarUrl ?? null, message: row.body ?? WELCOME };
+    const sent = row.link?.split("?regalo=")[1];
+    const gift = row.type === BIRTHDAY && isGift(sent) ? sent : null;
+    return { id: row.id, slug, name: sender?.user.name ?? "Un miembro", avatarUrl: sender?.avatarUrl ?? null, message: row.body ?? (gift ? HAPPY : WELCOME), gift };
   });
 }
 
 export async function markApplauseSeen(userId: string, id: string) {
-  const { count } = await db.notification.updateMany({ where: { id, userId, type: TYPE, readAt: null }, data: { readAt: new Date() } });
+  const { count } = await db.notification.updateMany({ where: { id, userId, type: { in: [TYPE, BIRTHDAY] }, readAt: null }, data: { readAt: new Date() } });
   if (count) touchUsers([userId]);
+}
+
+/** De quienes cumplen años, a cuáles ya les mandó algo este miembro. */
+export async function giftedBy(senderSlug: string, userIds: string[]) {
+  if (!userIds.length) return new Set<string>();
+  const rows = await db.notification.findMany({ where: { userId: { in: userIds }, type: BIRTHDAY, link: { startsWith: giftLinks(senderSlug) }, createdAt: thisBirthday() }, select: { userId: true } });
+  return new Set(rows.map((row) => row.userId));
 }
 
 /** De esas cuentas, a cuáles ya les aplaudió este miembro. */

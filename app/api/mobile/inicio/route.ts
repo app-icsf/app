@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const feed = await getHomeFeed(uid);
   const origin = publicOrigin(req);
-  const { me, birthdayToday, newMembers = [], publication, threads, event, myRsvp, suggestion, unreadNotifications, agenda, academy, memberCount, credential, unlockCount, goingCount } = feed;
+  const { me, birthdays = [], newMembers = [], publication, threads, event, myRsvp, suggestion, unreadNotifications, agenda, academy, memberCount, credential, unlockCount, goingCount } = feed;
   return NextResponse.json({
     me: {
       name: me.user.name,
@@ -32,8 +32,10 @@ export async function GET(req: NextRequest) {
     goingCount,
     unlockCount,
     credential: credential ? { number: credential.number, title: credential.title, status: credential.status } : null,
-    birthdayToday: birthdayToday
-      ? { name: birthdayToday.user.name, slug: birthdayToday.slug, avatarUrl: abs(origin, birthdayToday.avatarUrl) }
+    birthdays: birthdays.map((b) => ({ name: b.user.name, slug: b.slug, city: b.city, avatarUrl: abs(origin, b.avatarUrl), gifted: b.gifted })),
+    // Los APK anteriores solo muestran uno.
+    birthdayToday: birthdays[0]
+      ? { name: birthdays[0].user.name, slug: birthdays[0].slug, avatarUrl: abs(origin, birthdays[0].avatarUrl) }
       : null,
     newMembers: newMembers.map((m) => ({
       name: m.name,

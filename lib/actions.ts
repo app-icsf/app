@@ -321,12 +321,6 @@ export async function postQuestion(formData: FormData, path: string) {
   return { id: post.id };
 }
 
-export async function celebrate(profileUserId: string, path: string) {
-  const me = await requireUser();
-  await notify(profileUserId, "BIRTHDAY", `${me.name} te felicitó`, "¡Feliz cumpleaños desde ICSF!", "/");
-  await revalidate(path);
-}
-
 export async function markNotificationsRead(path: string) {
   const me = await requireUser();
   const { count } = await db.notification.updateMany({ where: { userId: me.id, readAt: null }, data: { readAt: new Date() } });
