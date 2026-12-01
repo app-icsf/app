@@ -70,12 +70,19 @@ export async function CredentialFor(userId: string) {
         </section>
 
         <section className="px-4 py-5 space-y-4">
-          <div className="rounded-md border border-[#e2e7ec] bg-white p-3.5 text-[13px] text-[#10233e]">
-            <p className="text-[11px] tracking-[2.5px] text-[#d29a36] mb-2">MEMBRESÍA</p>
-            <span className={`inline-block rounded-full px-2.5 py-1 text-[12px] font-bold ${status.chip}`}>{status.label}</span>
-            <p className="mt-3"><small className="text-[#667085]">Tipo de membresía</small><br />{credential.title}</p>
-            <p className="mt-2"><small className="text-[#667085]">Número de miembro</small><br />{credential.number}</p>
-            <p className="mt-2"><small className="text-[#667085]">Vigencia</small><br />{vigencia ?? "Sin vencimiento"}</p>
+          <div className="rounded-xl border border-[#e2e7ec] bg-white px-4 pt-3.5 pb-1 text-[14px] text-[#10233e]">
+            <div className="flex items-center justify-between gap-3 mb-2">
+              <p className="text-[12px] font-extrabold tracking-[2.5px] text-[#d29a36]">MEMBRESÍA</p>
+              <span className={`inline-block rounded-full px-3 py-1 text-[12px] font-bold ${status.chip}`}>{status.label}</span>
+            </div>
+            <dl className="divide-y divide-[#edf0f3] border-t border-[#edf0f3]">
+              {[["Tipo de membresía", credential.title], ["Número de miembro", credential.number], ["Vigencia", vigencia ?? "Sin vencimiento"]].map(([term, value]) => (
+                <div key={term} className="py-2.5">
+                  <dt className="font-extrabold">{term}</dt>
+                  <dd className="text-[#475467]">{value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
 
           {facts.length > 0 && (
