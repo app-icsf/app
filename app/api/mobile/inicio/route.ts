@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
     newMember: newMembers[0]
       ? { name: newMembers[0].name, slug: newMembers[0].profile?.slug ?? null, city: newMembers[0].profile?.city ?? null, avatarUrl: abs(origin, newMembers[0].profile?.avatarUrl) }
       : null,
-    publication: publication ? { title: publication.title, body: publication.body, authorName: publication.author.name } : null,
+    publication: publication ? { title: publication.title, body: publication.body, authorName: publication.author.name, authorAvatarUrl: abs(origin, publication.author.profile?.avatarUrl) } : null,
     threads: threads.map((thread) => ({
       id: thread.id,
       body: thread.body,

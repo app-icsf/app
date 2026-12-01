@@ -156,17 +156,17 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               )}
 
               {birthdayToday && (
-                <Highlight icon="cake" kicker="Cumpleaños" place={birthdayToday.city} title={birthdayToday.user.name} subtitle="Cumple años hoy">
+                <Highlight person={birthdayToday.user.name} photo={birthdayToday.avatarUrl} kicker="Cumpleaños" place={birthdayToday.city} title={birthdayToday.user.name} subtitle="Cumple años hoy">
                   <form action={async () => { "use server"; await celebrate(birthdayToday.userId, "/"); }}><button aria-label="Felicitar" className={roundAction}><span className="material-symbols-outlined text-[22px]">celebration</span></button></form>
                 </Highlight>
               )}
               {newMembers.map((m) => (
-                <Highlight key={m.id} icon="workspace_premium" kicker="Hito de la red" place={m.profile?.city} title={`${m.name} se unió a la federación`} subtitle={`¡Dale la bienvenida a ${m.name.split(" ")[0]}!`}>
+                <Highlight key={m.id} person={m.name} photo={m.profile?.avatarUrl} kicker="Hito de la red" place={m.profile?.city} title={`${m.name} se unió a la federación`} subtitle={`¡Dale la bienvenida a ${m.name.split(" ")[0]}!`}>
                   {m.profile && <ApplauseButton name={m.name} slug={m.profile.slug} avatarUrl={m.profile.avatarUrl} applauded={m.applauded} />}
                 </Highlight>
               ))}
               {publication && (
-                <Highlight icon="campaign" kicker="Publicación" place={null} title={publication.title ?? publication.body} subtitle={publication.author.name}>
+                <Highlight person={publication.author.name} photo={publication.author.profile?.avatarUrl} kicker="Publicación" place={null} title={publication.title ?? publication.body} subtitle={publication.author.name}>
                   <Link aria-label="Ver publicación" href="/comunidad" className={roundAction}><span className="material-symbols-outlined text-[22px]">arrow_forward</span></Link>
                 </Highlight>
               )}
