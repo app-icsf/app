@@ -16,6 +16,7 @@ const publicDirectoryUser = {
   status: "ACTIVE" as const,
   OR: [
     { email: { endsWith: "@directorio.icsf.local" } },
+    { authId: { startsWith: "dir:" } }, // importados del directorio, aunque después se les cambie el correo de acceso
     { credentials: { some: { number: "M-8259EA96F37E" } } },
   ],
 };
