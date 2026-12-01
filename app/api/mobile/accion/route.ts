@@ -69,13 +69,16 @@ async function run(uid: string, input: z.infer<typeof body>): Promise<Record<str
       return {};
     }
     case "reaccionar": {
-      const post = await db.post.findUnique({ where: { id: input.postId }, select: { id: true } });
+      const post = await db.post.findUnique({ where: { id: input.postId }, select: { id: true, authorId: true } });
       if (!post) throw new Rejected("Esa publicación ya no existe.", 404);
       const where = { postId_userId: { postId: post.id, userId: uid } };
       const existing = await db.postReaction.findUnique({ where });
       if (existing?.emoji === input.emoji) await db.postReaction.delete({ where });
       else if (existing) await db.postReaction.update({ where, data: { emoji: input.emoji } });
-      else await db.postReaction.create({ data: { postId: post.id, userId: uid, emoji: input.emoji } });
+      else {
+        await db.postReaction.create({ data: { postId: post.id, userId: uid, emoji: input.emoji } });
+        void awardBadges(uid, post.authorId);
+      }
       return {};
     }
     case "eliminarPublicacion": {
@@ -176,6 +179,7 @@ async function run(uid: string, input: z.infer<typeof body>): Promise<Record<str
         update: { completedAt: new Date() },
         create: { lessonId: lesson.id, userId: uid, completedAt: new Date() },
       });
+      void awardBadges(uid);
       const enrollment = await db.academyEnrollment.findUnique({ where: { userId_programId: { userId: uid, programId: lesson.module.programId } } });
       if (enrollment) {
         const lessonIds = lesson.module.lessons.map((l) => l.id);

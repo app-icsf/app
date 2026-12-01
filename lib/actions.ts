@@ -35,6 +35,7 @@ export async function toggleRsvp(eventId: string, status: "INTERESTED" | "GOING"
       update: { status },
       create: { eventId, userId: me.id, status },
     });
+    void awardBadges(me.id);
   }
   await revalidate(path);
 }
@@ -86,7 +87,11 @@ export async function reactToPost(postId: string, emoji: string, path: string) {
   const existing = await db.postReaction.findUnique({ where });
   if (existing?.emoji === emoji) await db.postReaction.delete({ where });
   else if (existing) await db.postReaction.update({ where, data: { emoji } });
-  else await db.postReaction.create({ data: { postId, userId: me.id, emoji } });
+  else {
+    await db.postReaction.create({ data: { postId, userId: me.id, emoji } });
+    const post = await db.post.findUnique({ where: { id: postId }, select: { authorId: true } });
+    void awardBadges(me.id, ...(post ? [post.authorId] : []));
+  }
   await revalidate(path);
 }
 
@@ -206,6 +211,7 @@ export async function sendChatMessage(conversationId: string, body: string, path
   });
   if (!member) return;
   await db.message.create({ data: { conversationId, senderId: me.id, body: body.trim() } });
+  void awardBadges(me.id);
   await db.conversationMember.update({
     where: { conversationId_userId: { conversationId, userId: me.id } },
     data: { lastReadAt: new Date() },
@@ -254,6 +260,7 @@ export async function markLessonComplete(lessonId: string, path: string) {
     }
   }
   changedStable();
+  void awardBadges(me.id);
   await revalidate(path);
 }
 
@@ -393,5 +400,6 @@ export async function updateMyProfile(formData: FormData) {
   revalidatePath("/yo");
   revalidatePath("/yo/editar");
   revalidatePath("/mapa");
+  void awardBadges(me.id);
   redirect("/yo");
 }

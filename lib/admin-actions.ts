@@ -99,6 +99,7 @@ export async function adminReviewProposal(proposalId: string, approve: boolean) 
     data: { status: approve ? "APPROVED" : "REJECTED" },
   });
   if (approve) {
+    void awardBadges(p.userId);
     await db.event.create({
       data: {
         slug: slugify(p.title) + "-" + p.id.slice(-4),
@@ -233,6 +234,8 @@ export async function adminApproveGroup(id: string) {
   const me = await requirePermission("community.moderate");
   const community = await db.community.update({ where: { id }, data: { kind: "TOPIC" } });
   await audit(me.id, "community.approve", community.id, { name: community.name });
+  const owners = await db.communityMember.findMany({ where: { communityId: community.id, role: "ADMIN" }, select: { userId: true } });
+  void awardBadges(...owners.map((o) => o.userId));
   revalidateAdmin();
   revalidatePath("/comunidad");
 }

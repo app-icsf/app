@@ -1,41 +1,55 @@
 // Cuenta lo que cada miembro ya hizo y desbloquea sus insignias. Una insignia ganada no se quita.
-import { badgeGoal, BADGE_RULES } from "./badge-rules";
+import { badgeFor, type Metric } from "./badge-rules";
 import { db } from "./db";
 import { changedStable, touchUsers } from "./local-cache";
 import { notify } from "./notify";
 
-export async function badgeCounts(userId: string): Promise<Record<string, number>> {
-  const slug = (await db.profile.findUnique({ where: { userId }, select: { slug: true } }))?.slug;
-  const [connections, posts, sent, answered, travel] = await Promise.all([
+export async function badgeCounts(userId: string): Promise<Record<Metric, number>> {
+  const profile = await db.profile.findUnique({
+    where: { userId },
+    select: { slug: true, avatarUrl: true, bio: true, birthday: true, _count: { select: { topics: true } } },
+  });
+  // Los aplausos y regalos son avisos cuyo enlace apunta a quien los envió.
+  const sent = (type: string, link: string | { startsWith: string }) => (profile ? db.notification.count({ where: { type, link } }) : Promise.resolve(0));
+  const mine = { authorId: userId, moderation: "PUBLISHED" };
+  const [welcomes, gifts, cakes, posts, questions, answered, lessons, reactions, liked, connections, chats, events, proposals, groups, travel] = await Promise.all([
+    sent("APPLAUSE", `/miembros/${profile?.slug}?aplauso=1`),
+    sent("BIRTHDAY", { startsWith: `/miembros/${profile?.slug}?regalo=` }),
+    sent("BIRTHDAY", `/miembros/${profile?.slug}?regalo=pastel`),
+    db.post.count({ where: { ...mine, parentId: null, kind: { in: ["THREAD", "PUBLICATION", "CHAPTER_WALL"] } } }),
+    db.post.count({ where: { ...mine, kind: "QUESTION" } }),
+    db.post.findMany({ where: { ...mine, parent: { is: { kind: "QUESTION", authorId: { not: userId } } } }, select: { parentId: true }, distinct: ["parentId"] }),
+    db.lessonProgress.count({ where: { userId, completedAt: { not: null } } }),
+    db.postReaction.count({ where: { userId, post: { authorId: { not: userId } } } }),
+    db.postReaction.count({ where: { userId: { not: userId }, post: { authorId: userId } } }),
     db.connection.count({ where: { status: "ACCEPTED", OR: [{ from: { userId } }, { to: { userId } }] } }),
-    db.post.count({ where: { authorId: userId, parentId: null, moderation: "PUBLISHED", kind: { in: ["THREAD", "QUESTION", "PUBLICATION", "CHAPTER_WALL"] } } }),
-    // Los aplausos y regalos son avisos cuyo enlace apunta a quien los envió.
-    slug
-      ? db.notification.count({ where: { OR: [{ type: "APPLAUSE", link: `/miembros/${slug}?aplauso=1` }, { type: "BIRTHDAY", link: { startsWith: `/miembros/${slug}?regalo=` } }] } })
-      : 0,
-    db.post.findMany({
-      where: { authorId: userId, moderation: "PUBLISHED", parent: { is: { kind: "QUESTION", authorId: { not: userId } } } },
-      select: { parentId: true },
-      distinct: ["parentId"],
-    }),
-    db.travelLog.findMany({ where: { userId, status: "VERIFIED" }, select: { activityType: { select: { key: true } } } }),
+    db.message.findMany({ where: { senderId: userId }, select: { conversationId: true }, distinct: ["conversationId"] }),
+    db.eventRsvp.count({ where: { userId, status: "GOING" } }),
+    db.eventProposal.count({ where: { userId, status: "APPROVED" } }),
+    db.communityMember.count({ where: { userId, role: "ADMIN", community: { kind: "TOPIC" } } }),
+    db.travelLog.findMany({ where: { userId, status: "VERIFIED" }, select: { city: true, country: true, activityType: { select: { key: true } } } }),
   ]);
-  const verified = (family: string) => {
-    const accepted = BADGE_RULES[family].activities;
-    if (accepted === "all") return travel.length;
-    return travel.filter((t) => t.activityType && accepted?.includes(t.activityType.key)).length;
-  };
+  const of = (...keys: string[]) => travel.filter((t) => t.activityType && keys.includes(t.activityType.key)).length;
+  const places = (values: string[]) => new Set(values.map((v) => v.trim().toLowerCase()).filter((v) => v && v !== "—")).size;
+  const complete = !!(profile?.avatarUrl && profile.bio?.trim() && profile.birthday && profile._count.topics);
   return {
-    explorador: verified("explorador"),
-    speaker: verified("speaker"),
-    colaborador: verified("colaborador"),
-    conector: connections,
-    comunidad: posts + sent,
-    mentor: answered.length,
+    welcomes, gifts, cakes, posts, questions, lessons, reactions, liked, connections, events, proposals, groups,
+    answers: answered.length,
+    chats: chats.length,
+    profile: complete ? 1 : 0,
+    trips: travel.length,
+    cities: places(travel.map((t) => t.city)),
+    countries: places(travel.map((t) => t.country)),
+    talks: of("conferencia-magistral-keynote", "taller-o-masterclass-especializada"),
+    workshops: of("taller-o-masterclass-especializada"),
+    meetings: of("reunion-capitular-icsf"),
+    mentorships: of("programa-de-mentoria-in-situ"),
+    teamwork: of("reunion-capitular-icsf", "programa-de-mentoria-in-situ"),
   };
 }
 
-async function unlock(userId: string) {
+/** Desbloquea lo que ya alcanzó, avisa y devuelve sus conteos. */
+export async function refreshBadges(userId: string) {
   const [counts, families] = await Promise.all([
     badgeCounts(userId),
     db.achievementFamily.findMany({ include: { achievements: { orderBy: { tier: "asc" }, include: { unlocks: { where: { userId } } } } } }),
@@ -43,13 +57,14 @@ async function unlock(userId: string) {
   const earned: { family: string; slug: string; name: string }[] = [];
   for (const family of families) {
     for (const a of family.achievements) {
-      if (a.unlocks.length || (counts[family.slug] ?? 0) < badgeGoal(family.slug, a.tier, Infinity)) continue;
+      const badge = badgeFor(family.slug, a.tier);
+      if (!badge || a.unlocks.length || counts[badge.metric] < badge.goal) continue;
       // Si dos peticiones llegan a la vez, solo una la crea y avisa.
       const { count } = await db.userAchievement.createMany({ data: [{ userId, achievementId: a.id }], skipDuplicates: true });
-      if (count) earned.push({ family: family.name, slug: family.slug, name: a.name });
+      if (count) earned.push({ family: family.name, slug: family.slug, name: `${badge.emoji} ${badge.name}` });
     }
   }
-  if (!earned.length) return;
+  if (!earned.length) return counts;
   changedStable();
   touchUsers([userId]);
   // Un solo aviso aunque se ganen varias a la vez (por ejemplo, la primera vez que se cuenta lo anterior).
@@ -59,16 +74,17 @@ async function unlock(userId: string) {
     userId,
     "ACHIEVEMENT",
     one ? "¡Ganaste una insignia! 🏅" : `¡Ganaste ${earned.length} insignias! 🏅`,
-    one ? (first.name.startsWith(first.family) ? first.name : `${first.family}: ${first.name}`) : [...new Set(earned.map((e) => e.family))].join(", "),
+    earned.slice(0, 3).map((e) => e.name).join(", ") + (earned.length > 3 ? ` y ${earned.length - 3} más` : ""),
     earned.every((e) => e.slug === first.slug) ? `/yo/logros/${first.slug}` : "/yo",
   );
+  return counts;
 }
 
 /** Revisa las insignias de esas personas. Si falla, la acción que la llamó sigue adelante. */
 export async function awardBadges(...userIds: string[]) {
   for (const userId of new Set(userIds)) {
     try {
-      await unlock(userId);
+      await refreshBadges(userId);
     } catch (error) {
       console.error("No se pudieron revisar las insignias", error);
     }

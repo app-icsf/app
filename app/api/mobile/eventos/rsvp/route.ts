@@ -1,3 +1,4 @@
+import { awardBadges } from "@/lib/badges";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -30,5 +31,6 @@ export async function POST(req: NextRequest) {
     create: { eventId: event.id, userId: uid, status: parsed.data.status },
   });
   clearLocalCache();
+  void awardBadges(uid);
   return NextResponse.json({ ok: true, status: parsed.data.status });
 }

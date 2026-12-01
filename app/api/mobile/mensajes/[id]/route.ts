@@ -1,3 +1,4 @@
+import { awardBadges } from "@/lib/badges";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { notify } from "@/lib/notify";
@@ -81,6 +82,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   ]);
   for (const o of others) await notify(o.userId, "MESSAGE", `${sender?.name} te escribió`, parsed.data.body.slice(0, 120), `/mensajes/${id}`);
   touchUsers([uid, ...others.map((o) => o.userId)]);
+  void awardBadges(uid);
   return NextResponse.json({
     id: message.id,
     body: message.body,

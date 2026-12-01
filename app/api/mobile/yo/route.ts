@@ -1,3 +1,4 @@
+import { awardBadges } from "@/lib/badges";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -72,7 +73,17 @@ export async function GET(req: NextRequest) {
         slug: family.slug,
         name: family.name,
         description: family.description,
-        achievements: family.achievements.map((item) => ({ name: item.name, unlocked: item.unlocks.length > 0 })),
+        achievements: family.achievements.map((item) => ({
+          name: item.name,
+          emoji: item.emoji,
+          how: item.description,
+          done: item.done,
+          goal: item.goal,
+          count: item.count,
+          hint: item.hint,
+          unlocked: item.unlocks.length > 0,
+          unlockedAt: item.unlocks[0]?.unlockedAt.toISOString() ?? null,
+        })),
         unlocked: family.achievements.filter((item) => item.unlocks.length > 0).length,
         total: family.achievements.length,
       })),
@@ -118,5 +129,6 @@ export async function POST(req: NextRequest) {
   }
   changedStable();
   clearLocalCache();
+  void awardBadges(uid);
   return NextResponse.json({ ok: true });
 }

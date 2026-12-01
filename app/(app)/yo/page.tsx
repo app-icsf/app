@@ -7,7 +7,8 @@ import SignOutButton from "@/components/SignOutButton";
 import ProgressBar from "@/components/ProgressBar";
 import IconCircle from "@/components/IconCircle";
 import Avatar from "@/components/Avatar";
-import { pct } from "@/lib/format";
+import { pct, longDate } from "@/lib/format";
+import BadgeGrid from "@/components/BadgeGrid";
 import { federationVerifyUrl } from "@/lib/verify-links";
 
 export default async function Yo() {
@@ -106,27 +107,28 @@ export default async function Yo() {
             {families.map((f) => {
               const unlocked = f.achievements.filter((a) => a.unlocks.length).length;
               return (
-                <Link key={f.id} href={`/yo/logros/${f.slug}`} className="block bg-surface-card rounded-xl p-space-md card-elevated space-y-3">
-                  <div className="flex items-center gap-3">
+                <div key={f.id} className="bg-surface-card rounded-xl p-space-md card-elevated space-y-3">
+                  <Link href={`/yo/logros/${f.slug}`} className="flex items-center gap-3">
                     <IconCircle icon={f.icon} tone="primary" />
                     <div className="min-w-0 flex-1"><p className="font-label-lg text-label-lg text-on-surface">{f.name}</p><p className="text-body-sm text-body-sm text-on-surface-variant">{f.description}</p></div>
                     <p className="shrink-0 font-label-lg text-label-lg text-secondary">{unlocked}/{f.achievements.length}</p>
-                  </div>
-                  <ul className="grid grid-cols-4 gap-x-2 gap-y-3">
-                    {f.achievements.map((a) => {
-                      const open = a.unlocks.length > 0;
-                      return (
-                        <li key={a.id} className="flex flex-col items-center gap-1 text-center">
-                          <span className={`w-12 h-12 rounded-full flex items-center justify-center border-2 ${open ? "border-ambassador-gold bg-honor-amber-soft text-on-tertiary-container" : "border-border-subtle bg-surface-container-low text-outline"}`}>
-                            <span className="material-symbols-outlined text-[22px]" aria-hidden>{open ? f.icon : "lock"}</span>
-                          </span>
-                          <span className={`font-label-sm text-label-sm leading-tight ${open ? "text-on-surface" : "text-outline"}`}>{a.name.replace(`${f.name} · `, "")}</span>
-                          <span className="sr-only">{open ? "Desbloqueada" : "Bloqueada"}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </Link>
+                    <span className="material-symbols-outlined text-outline" aria-hidden>chevron_right</span>
+                  </Link>
+                  <BadgeGrid
+                    family={f.name}
+                    badges={f.achievements.map((a) => ({
+                      id: a.id,
+                      name: a.name,
+                      emoji: a.emoji,
+                      unlocked: a.unlocks.length > 0,
+                      how: a.description ?? "",
+                      done: a.done ?? "",
+                      hint: a.hint,
+                      percent: pct(a.count, a.goal),
+                      date: a.unlocks[0] ? longDate(a.unlocks[0].unlockedAt) : null,
+                    }))}
+                  />
+                </div>
               );
             })}
           </section>

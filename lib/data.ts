@@ -1,8 +1,8 @@
 // Capa de datos: una función de lectura por pantalla. El resultado se guarda en `.cache/sections`
 // (ver docs/CACHE_LOCAL.md): la siguiente visita lee el archivo y no vuelve a consultar Postgres.
 // `cache()` de React solo deduplica dentro del mismo request.
-import { activitiesFor } from "./badge-rules";
-import { awardBadges, badgeCounts } from "./badges";
+import { activitiesFor, withBadge } from "./badge-rules";
+import { refreshBadges } from "./badges";
 import { createHash } from "crypto";
 import { cache } from "react";
 import { applaudedBy, giftedBy } from "./applause";
@@ -436,8 +436,9 @@ export async function getLesson(id: string, userId: string) {
 // ── Logros ───────────────────────────────────────────────────────────────
 export async function getAchievementsHome(userId: string) {
   return sectionCache(`logros-${userId}`, TTL.section, async () => {
-  await awardBadges(userId);
-  const families = await db.achievementFamily.findMany({ include: { achievements: { orderBy: { tier: "asc" }, include: { unlocks: { where: { userId } } } } } });
+  const counts = await refreshBadges(userId);
+  const rows = await db.achievementFamily.findMany({ include: { achievements: { orderBy: { tier: "asc" }, include: { unlocks: { where: { userId } } } } } });
+  const families = rows.map((f) => ({ ...f, achievements: f.achievements.map((a) => withBadge(f.slug, a, counts)) }));
   const totalUnlocked = await db.userAchievement.count({ where: { userId } });
   const inProgress = families.filter((f) => {
     const unlocked = f.achievements.filter((a) => a.unlocks.length).length;
@@ -449,17 +450,17 @@ export async function getAchievementsHome(userId: string) {
 
 export async function getAchievementFamily(slug: string, userId: string) {
   return sectionCache(`logros-${slug}-${userId}`, TTL.section, async () => {
-  await awardBadges(userId);
-  const family = await db.achievementFamily.findUniqueOrThrow({
+  const counts = await refreshBadges(userId);
+  const row = await db.achievementFamily.findUniqueOrThrow({
     where: { slug },
     include: { achievements: { orderBy: { tier: "asc" }, include: { unlocks: { where: { userId } } } } },
   });
+  const family = { ...row, achievements: row.achievements.map((a) => withBadge(slug, a, counts)) };
   const activityTypes = await db.activityType.findMany();
   const travelLogs = await db.travelLog.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, include: { activityType: true } });
-  const count = (await badgeCounts(userId))[slug] ?? 0;
   const accepted = activitiesFor(slug, activityTypes);
   const ids = new Set(accepted.map((t) => t.id));
-  return { family, count, activityTypes: accepted, travelLogs: slug === "explorador" ? travelLogs : travelLogs.filter((t) => t.activityTypeId && ids.has(t.activityTypeId)) };
+  return { family, activityTypes: accepted, travelLogs: slug === "explorador" ? travelLogs : travelLogs.filter((t) => t.activityTypeId && ids.has(t.activityTypeId)) };
   });
 }
 

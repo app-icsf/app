@@ -7,12 +7,12 @@ import SectionLabel from "@/components/SectionLabel";
 import ProgressBar from "@/components/ProgressBar";
 import Pill from "@/components/Pill";
 import { pct, longDate } from "@/lib/format";
-import { badgeGoal, badgeHint, badgeNext, BADGE_RULES } from "@/lib/badge-rules";
+import { BADGE_RULES } from "@/lib/badge-rules";
 
 export default async function FamiliaLogro({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const user = await requireUser();
-  const { family, count, activityTypes, travelLogs } = await getAchievementFamily(slug, user.id);
+  const { family, activityTypes, travelLogs } = await getAchievementFamily(slug, user.id);
   const unlocked = family.achievements.filter((a) => a.unlocks.length);
   const locked = family.achievements.filter((a) => !a.unlocks.length);
   const nextGoal = locked[0];
@@ -37,7 +37,7 @@ export default async function FamiliaLogro({ params }: { params: Promise<{ slug:
           <section className="bg-surface-container-lowest rounded-xl p-space-md border border-secondary/30 space-y-2">
             <p className="text-label-sm text-label-sm uppercase tracking-wider text-ambassador-gold">Siguiente insignia</p>
             <p className="font-headline-sm text-headline-sm text-on-surface">{nextGoal.name}</p>
-            <p className="text-body-sm text-body-sm text-on-surface-variant leading-relaxed">{badgeNext(slug, count, badgeGoal(slug, nextGoal.tier, nextGoal.goal))}</p>
+            <p className="text-body-sm text-body-sm text-on-surface-variant leading-relaxed">{nextGoal.description} Llevas {nextGoal.hint}.</p>
           </section>
         )}
 
@@ -45,8 +45,8 @@ export default async function FamiliaLogro({ params }: { params: Promise<{ slug:
           <SectionLabel>Desbloqueadas · {unlocked.length}</SectionLabel>
           {unlocked.map((a) => (
             <Link key={a.id} href={`/yo/logros/desbloqueado/${a.unlocks[0].achievementId}`} className="flex items-start gap-3 bg-surface-container-lowest rounded-xl p-3.5 border border-border-subtle">
-              <span className="material-symbols-outlined text-[22px] text-secondary shrink-0 mt-0.5">military_tech</span>
-              <div className="min-w-0"><p className="font-label-lg text-label-lg text-on-surface">{a.name}</p>{a.description && <p className="text-body-sm text-body-sm text-on-surface-variant">{a.description}</p>}<p className="text-label-sm text-label-sm text-outline mt-0.5">Certificado {longDate(a.unlocks[0].unlockedAt)}</p></div>
+              <span className="text-[22px] shrink-0" aria-hidden>{a.emoji}</span>
+              <div className="min-w-0"><p className="font-label-lg text-label-lg text-on-surface">{a.name}</p>{a.done && <p className="text-body-sm text-body-sm text-on-surface-variant">{a.done}</p>}<p className="text-label-sm text-label-sm text-outline mt-0.5">Ganada el {longDate(a.unlocks[0].unlockedAt)}</p></div>
             </Link>
           ))}
         </section>
@@ -57,7 +57,7 @@ export default async function FamiliaLogro({ params }: { params: Promise<{ slug:
             {locked.map((a) => (
               <div key={a.id} className="flex items-start gap-3 bg-surface-container-low rounded-xl p-3.5 opacity-80">
                 <span className="material-symbols-outlined text-[22px] text-outline shrink-0 mt-0.5">lock</span>
-                <div className="min-w-0"><p className="font-label-lg text-label-lg text-on-surface">{a.name}</p>{a.description && <p className="text-body-sm text-body-sm text-on-surface-variant">{a.description}</p>}<p className="text-label-sm text-label-sm text-outline mt-0.5">{badgeHint(slug, count, badgeGoal(slug, a.tier, a.goal))}</p></div>
+                <div className="min-w-0"><p className="font-label-lg text-label-lg text-on-surface">{a.name}</p>{a.description && <p className="text-body-sm text-body-sm text-on-surface-variant">{a.description}</p>}<p className="text-label-sm text-label-sm text-outline mt-0.5">{a.hint}</p></div>
               </div>
             ))}
           </section>
