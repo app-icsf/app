@@ -79,3 +79,30 @@ export function sendPush(userIds: string[], push: Push) {
   if (!sa || !userIds.length) return;
   deliver(sa, userIds, push).catch((error) => console.error("No se pudo enviar el aviso push:", error));
 }
+
+/** Igual que sendPush, pero espera y cuenta: sirve para probar que el aviso sale de verdad. */
+export async function sendPushReport(userId: string, push: Push) {
+  const sa = account();
+  if (!sa) return { configured: false, devices: 0, sent: 0 };
+  const devices = await db.deviceToken.findMany({ where: { userId, platform: "android" }, select: { token: true } });
+  if (!devices.length) return { configured: true, devices: 0, sent: 0 };
+  const bearer = await accessToken(sa);
+  let sent = 0;
+  for (const { token } of devices) {
+    const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        message: {
+          token,
+          notification: { title: push.title, ...(push.body ? { body: push.body } : {}) },
+          data: { ...push.data, link: push.link ?? "/notificaciones" },
+          android: { priority: "HIGH" },
+        },
+      }),
+    });
+    if (res.ok) sent += 1;
+    else if (res.status === 404) await db.deviceToken.deleteMany({ where: { token } });
+  }
+  return { configured: true, devices: devices.length, sent };
+}

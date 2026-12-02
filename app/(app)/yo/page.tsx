@@ -9,6 +9,7 @@ import IconCircle from "@/components/IconCircle";
 import Avatar from "@/components/Avatar";
 import { pct, longDate } from "@/lib/format";
 import BadgeGrid from "@/components/BadgeGrid";
+import TestNoticeButtons from "@/components/TestNoticeButtons";
 import { federationVerifyUrl } from "@/lib/verify-links";
 
 export default async function Yo() {
@@ -52,6 +53,8 @@ export default async function Yo() {
               Probar puente del teléfono
             </Link>
           </div>
+
+          {isAdmin && <TestNoticeButtons />}
 
           {incoming.length > 0 && (
             <section className="space-y-2">
