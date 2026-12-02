@@ -61,7 +61,7 @@ async function deliver(sa: Account, userIds: string[], push: Push) {
               token,
               notification: { title: push.title, ...(push.body ? { body: push.body } : {}) },
               data: { ...push.data, link: push.link ?? "/notificaciones" },
-              android: { priority: "HIGH" },
+              android: { priority: "HIGH", notification: { channel_id: "icsf_avisos" } },
             },
           }),
         });
@@ -97,7 +97,7 @@ export async function sendPushReport(userId: string, push: Push) {
           token,
           notification: { title: push.title, ...(push.body ? { body: push.body } : {}) },
           data: { ...push.data, link: push.link ?? "/notificaciones" },
-          android: { priority: "HIGH" },
+          android: { priority: "HIGH", notification: { channel_id: "icsf_avisos" } },
         },
       }),
     });
