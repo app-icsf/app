@@ -55,7 +55,8 @@ export async function getHomeFeed(userId: string) {
     db.notification.count({ where: { userId, readAt: null } }),
     db.event.findMany({ where: { startsAt: { gte: new Date() } }, orderBy: { startsAt: "asc" }, take: 3, include: { category: true } }),
     getAcademyHome(userId),
-    db.user.count({ where: publicDirectoryUser }),
+    // Contactos del miembro: conexiones aceptadas, las haya pedido él o la otra persona.
+    db.connection.count({ where: { status: "ACCEPTED", OR: [{ from: { userId } }, { to: { userId } }] } }),
     db.credential.findFirst({ where: { userId }, orderBy: { issuedAt: "desc" } }),
     db.userAchievement.count({ where: { userId } }),
     db.eventRsvp.count({ where: { userId, status: "GOING" } }),
