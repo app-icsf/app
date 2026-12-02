@@ -53,7 +53,7 @@ export default function ApplauseInbox() {
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-6">
       <div role="alertdialog" aria-modal="true" aria-label={headline} className="w-full max-w-[360px] rounded-3xl bg-surface-card p-5 text-center shadow-2xl flex flex-col items-center gap-3">
-        <ClapBurst key={current.id} main={gift?.emoji} bits={gift?.bits} />
+        <ClapBurst key={current.id} main={gift?.image} bits={gift?.bits} />
         <Avatar name={current.name} src={current.avatarUrl} size={64} />
         <p className="font-headline-sm text-headline-sm font-bold text-on-surface">{headline}</p>
         <p className="font-body-md text-body-md text-on-surface-variant break-words w-full">“{current.message}”</p>

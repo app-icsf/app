@@ -1,8 +1,23 @@
 // Lo que se le puede mandar a quien cumple años. Sin dependencias: lo usan el servidor y el navegador.
+/** Piezas sueltas con fondo transparente (public/anim). La animación las mueve por código. */
+const piece = (name: string) => `/anim/${name}.webp`;
+export const PIECES = {
+  aplauso: piece("aplauso"),
+  destello: piece("destello"),
+  estrella: piece("estrella"),
+  redondo: piece("confeti-redondo"),
+  rectangular: piece("confeti-rectangular"),
+  serpentina: piece("serpentina"),
+};
+/** Salen de la pieza principal y se desvanecen. Intercalan la pieza principal en chico con confeti. */
+export const CLAP_BITS = [PIECES.aplauso, PIECES.destello, PIECES.aplauso, PIECES.redondo, PIECES.estrella, PIECES.serpentina, PIECES.aplauso, PIECES.rectangular] as const;
+
+const bitsFor = (main: string) => [main, PIECES.destello, PIECES.serpentina, PIECES.redondo, PIECES.estrella, main, PIECES.rectangular, PIECES.destello] as const;
+
 export const GIFTS = {
-  pastel: { emoji: "🎂", label: "Pastel", phrase: "un pastel", bits: ["🎂", "✨", "🕯️", "🎉", "🧁", "✨", "🕯️", "🎉"] },
-  regalo: { emoji: "🎁", label: "Regalo", phrase: "un regalo", bits: ["🎁", "✨", "🎀", "🎉", "🎁", "✨", "🎀", "🎉"] },
-  globos: { emoji: "🎈", label: "Globos", phrase: "globos", bits: ["🎈", "✨", "🎈", "🎉", "🎈", "✨", "🎈", "🎊"] },
+  pastel: { emoji: "🎂", image: piece("pastel"), label: "Pastel", phrase: "un pastel", bits: bitsFor(piece("pastel")) },
+  regalo: { emoji: "🎁", image: piece("regalo"), label: "Regalo", phrase: "un regalo", bits: bitsFor(piece("regalo")) },
+  globos: { emoji: "🎈", image: piece("globos"), label: "Globos", phrase: "globos", bits: bitsFor(piece("globos")) },
 } as const;
 
 export type Gift = keyof typeof GIFTS;

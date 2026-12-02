@@ -39,7 +39,7 @@ export default function GiftButton({ name, slug, gifted }: { name: string; slug:
       {open && createPortal(
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-6" onClick={() => !sending && setOpen(false)}>
           <div role="dialog" aria-modal="true" aria-label={`Felicitar a ${first}`} onClick={(e) => e.stopPropagation()} className="w-full max-w-[360px] max-h-full overflow-y-auto rounded-3xl bg-surface-card p-5 text-center shadow-2xl">
-            <ClapBurst key={gift} main={GIFTS[gift].emoji} bits={GIFTS[gift].bits} />
+            <ClapBurst key={gift} main={GIFTS[gift].image} bits={GIFTS[gift].bits} />
             {result?.notice ? (
               <p className="font-headline-sm text-headline-sm font-bold text-on-surface">{result.notice}</p>
             ) : (
@@ -48,7 +48,8 @@ export default function GiftButton({ name, slug, gifted }: { name: string; slug:
                 <div className="grid grid-cols-3 gap-2">
                   {GIFT_KEYS.map((key) => (
                     <button key={key} type="button" aria-pressed={gift === key} disabled={sending} onClick={() => setGift(key)} className={`rounded-xl border-2 py-2 flex flex-col items-center gap-1 ${gift === key ? "border-secondary bg-surface-container" : "border-border-subtle"}`}>
-                      <span aria-hidden className="text-3xl">{GIFTS[key].emoji}</span>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={GIFTS[key].image} alt="" width={48} height={48} className="w-12 h-12" />
                       <span className="font-label-sm text-label-sm text-on-surface">{GIFTS[key].label}</span>
                     </button>
                   ))}
