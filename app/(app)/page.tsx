@@ -59,33 +59,19 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
 
           <section className="px-margin py-space-sm">
             <div className="grid grid-cols-3 gap-2.5">
-              <div className="bg-surface-card rounded-xl p-3 card-elevated flex flex-col items-start justify-between min-h-[92px]">
-                <div className="w-7 h-7 rounded-lg bg-surface-container-high flex items-center justify-center">
-                  <span className="material-symbols-outlined text-secondary text-[16px]">mic</span>
+              {[
+                { value: goingCount, icon: "mic", label: "Sesiones agendadas", color: "text-secondary" },
+                { value: memberCount, icon: "hub", label: "Contactos activos", color: "text-stage-electric-blue" },
+                { value: unlockCount, icon: "stars", label: "Logros obtenidos", color: "text-ambassador-gold" },
+              ].map((stat) => (
+                <div key={stat.label} className="bg-surface-card rounded-xl p-3 card-elevated flex flex-col gap-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-on-surface font-headline-md text-headline-md font-bold leading-none">{stat.value}</span>
+                    <span className={`material-symbols-outlined text-[20px] ${stat.color}`}>{stat.icon}</span>
+                  </div>
+                  <span className="text-text-muted font-label-sm text-label-sm">{stat.label}</span>
                 </div>
-                <div>
-                  <span className="text-on-surface font-headline-md text-headline-md font-bold block leading-none">{goingCount}</span>
-                  <span className="text-text-muted font-label-sm text-label-sm mt-1 block">Sesiones</span>
-                </div>
-              </div>
-              <div className="bg-surface-card rounded-xl p-3 card-elevated flex flex-col items-start justify-between min-h-[92px]">
-                <div className="w-7 h-7 rounded-lg bg-surface-container-highest flex items-center justify-center">
-                  <span className="material-symbols-outlined text-stage-electric-blue text-[16px]">public</span>
-                </div>
-                <div>
-                  <span className="text-on-surface font-headline-md text-headline-md font-bold block leading-none">{memberCount}</span>
-                  <span className="text-text-muted font-label-sm text-label-sm mt-1 block">Red activa</span>
-                </div>
-              </div>
-              <div className="bg-surface-card rounded-xl p-3 card-elevated flex flex-col items-start justify-between min-h-[92px]">
-                <div className="w-7 h-7 rounded-lg bg-honor-amber-soft flex items-center justify-center">
-                  <span className="material-symbols-outlined text-ambassador-gold text-[16px]">stars</span>
-                </div>
-                <div>
-                  <span className="text-on-surface font-headline-md text-headline-md font-bold block leading-none">{unlockCount}</span>
-                  <span className="text-text-muted font-label-sm text-label-sm mt-1 block">Score ICSF</span>
-                </div>
-              </div>
+              ))}
             </div>
           </section>
 
