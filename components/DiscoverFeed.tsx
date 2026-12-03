@@ -85,7 +85,7 @@ export default function DiscoverFeed({ initial, nextOffset, query }: { initial: 
           </div>
         </article>
       ))}
-      {items.length === 0 && <EmptyState>Sin resultados para &quot;{query}&quot;.</EmptyState>}
+      {items.length === 0 && <EmptyState art="busqueda">Sin resultados para &quot;{query}&quot;.</EmptyState>}
       {cursor != null && <div ref={sentinel} className="h-8 text-center font-label-sm text-label-sm text-outline">{loading ? "Cargando más miembros…" : ""}</div>}
     </div>
   );

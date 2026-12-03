@@ -57,7 +57,7 @@ export default async function Chat({ params }: { params: Promise<{ id: string }>
               </div>
             );
           })}
-          {conversation.messages.length === 0 && <EmptyState>Inicia la conversación.</EmptyState>}
+          {conversation.messages.length === 0 && <EmptyState art="conversaciones">Inicia la conversación.</EmptyState>}
           <ScrollToBottom dep={conversation.messages.length} />
         </div>
         <MessageComposer placeholder="Escribe un mensaje..." showMic

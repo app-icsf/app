@@ -8,6 +8,7 @@ import RootHeader from "@/components/RootHeader";
 import SectionLabel from "@/components/SectionLabel";
 import IconCircle from "@/components/IconCircle";
 import EmptyState from "@/components/EmptyState";
+import { communityArt } from "@/lib/art";
 
 // Icono según el `kind` estructural de la comunidad (GENERAL/CHAPTER/TOPIC lo define el propio esquema,
 // no es un catálogo editable) — el nombre y el conteo de miembros sí vienen siempre de BD.
@@ -34,6 +35,7 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
           <Link href="/comunidad" className={chip(!explore && !selected)}>Todos</Link>
           {mine.map((m) => (
             <Link key={m.communityId} href={`/comunidad?espacio=${m.community.slug}`} className={chip(selected?.communityId === m.communityId)}>
+              {communityArt(m.community.slug) && <img src={communityArt(m.community.slug)!} alt="" className="w-6 h-6 -ml-2.5 rounded-full object-cover" />}
               {m.community.name}
               {m.unread > 0 && selected?.communityId !== m.communityId && <span aria-label={`${m.unread} sin leer`} className="min-w-5 h-5 px-1 rounded-full bg-secondary text-on-secondary text-[11px] flex items-center justify-center">{m.unread > 99 ? "99+" : m.unread}</span>}
             </Link>
@@ -47,15 +49,17 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
               <p className="font-headline-sm text-headline-sm font-bold text-white">{members} {selected ? "miembros" : "miembros en tus espacios"}</p>
               <p className="font-body-sm text-body-sm text-surface-container-highest">{selected?.community.description ?? "Espacio colegiado para directores, embajadores y oradores acreditados ICSF."}</p>
             </div>
-            <Link href={selected ? `/comunidad/${selected.community.slug}` : "/comunidad?espacio=explorar"} aria-label={selected ? "Abrir el muro" : "Explorar espacios"} className="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center text-white shrink-0">
-              <span className="material-symbols-outlined text-[22px]">{selected ? "forum" : "groups"}</span>
+            <Link href={selected ? `/comunidad/${selected.community.slug}` : "/comunidad?espacio=explorar"} aria-label={selected ? "Abrir el muro" : "Explorar espacios"} className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center text-white shrink-0">
+              {communityArt(selected?.community.slug)
+                ? <img src={communityArt(selected?.community.slug)!} alt="" className="w-full h-full rounded-full object-cover" />
+                : <span className="material-symbols-outlined text-[22px]">{selected ? "forum" : "groups"}</span>}
             </Link>
           </div>
 
           {!explore && (
             <>
               {posts.map((post) => <PostCard key={post.id} post={post} userId={user.id} path={path} />)}
-              {posts.length === 0 && <EmptyState>Aún no hay publicaciones. Sé la primera persona en escribir.</EmptyState>}
+              {posts.length === 0 && <EmptyState art="publicaciones">Aún no hay publicaciones. Sé la primera persona en escribir.</EmptyState>}
             </>
           )}
 
@@ -88,7 +92,9 @@ export default async function Comunidad({ searchParams }: { searchParams: Promis
               <div className="space-y-2.5">
                 {discover.map((c) => (
                   <div key={c.id} className="flex items-center gap-3 bg-surface-card rounded-xl p-space-sm card-elevated">
-                    <IconCircle icon={ICONS[c.kind] ?? "groups"} tone="neutral" />
+                    {communityArt(c.slug)
+                      ? <img src={communityArt(c.slug)!} alt="" className="w-12 h-12 shrink-0 rounded-full object-cover" />
+                      : <IconCircle icon={ICONS[c.kind] ?? "groups"} tone="neutral" />}
                     <div className="min-w-0 flex-1"><p className="font-label-lg text-label-lg text-on-surface truncate">{c.name}</p><p className="text-body-sm text-body-sm text-on-surface-variant">{c.kind === "CHAPTER" ? "Capítulo oficial" : "Grupo temático"} · {c._count.members} miembros</p></div>
                     <form action={async () => { "use server"; await joinCommunity(c.id, "/comunidad"); }}>
                       <button className="shrink-0 px-4 h-9 rounded-full bg-primary-container text-on-primary text-label-md font-label-md">Unirse</button>

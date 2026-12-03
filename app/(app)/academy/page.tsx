@@ -7,6 +7,7 @@ import RootHeader from "@/components/RootHeader";
 import Avatar from "@/components/Avatar";
 import ProgressBar from "@/components/ProgressBar";
 import EmptyState from "@/components/EmptyState";
+import { programArt } from "@/lib/art";
 
 export default async function AcademyHome() {
   const user = await requirePermission("academy.access");
@@ -37,6 +38,7 @@ export default async function AcademyHome() {
                 <span className="font-label-sm text-label-sm text-ambassador-gold font-semibold">1 certificación activa</span>
               </div>
               <div className="bg-surface-card rounded-xl p-space-md card-float border border-surface-variant flex flex-col space-y-space-md">
+                {programArt(enrollment.program.slug) && <img src={programArt(enrollment.program.slug)!} alt="" className="w-full aspect-video object-cover rounded-lg" />}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex flex-col min-w-0">
                     <div className="inline-flex items-center gap-1.5 bg-secondary/10 text-secondary px-2.5 py-0.5 rounded-full w-fit">
@@ -69,7 +71,7 @@ export default async function AcademyHome() {
               </div>
             </section>
           ) : (
-            <EmptyState>Aún no tienes un programa activo.</EmptyState>
+            <EmptyState art="programa">Aún no tienes un programa activo.</EmptyState>
           )}
 
           {instructor && (
@@ -111,6 +113,7 @@ export default async function AcademyHome() {
                     <span className="material-symbols-outlined text-[13px] text-secondary">tune</span>
                     <span>{p.weeks ? `${p.weeks} semanas` : "Programa"} · {p.modality ?? "Híbrida"}</span>
                   </div>
+                  {programArt(p.slug) && <img src={programArt(p.slug)!} alt="" className="w-full aspect-video object-cover rounded-lg" />}
                   <p className="font-headline-sm text-headline-sm text-on-surface font-bold">{p.title}</p>
                   <p className="text-body-sm text-on-surface-variant leading-relaxed">{p.description}</p>
                   {p.validity && <p className="text-label-sm text-secondary uppercase tracking-wide">{p.validity}</p>}

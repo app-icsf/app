@@ -65,7 +65,7 @@ export default async function Mensajes() {
                 </Link>
               );
             })}
-            {conversations.length === 0 && <EmptyState>Sin conversaciones todavía.</EmptyState>}
+            {conversations.length === 0 && <EmptyState art="conversaciones">Sin conversaciones todavía.</EmptyState>}
           </section>
 
           {mentorCount > 0 && (

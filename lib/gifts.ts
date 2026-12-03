@@ -22,13 +22,16 @@ export const GIFTS = {
 
 export type Gift = keyof typeof GIFTS;
 
-/** Ilustración para la lista de notificaciones; null en los tipos que todavía no tienen una. */
-export function noticeArt(type: string, link?: string | null): string | null {
+/** Ilustración para la lista de notificaciones. */
+export function noticeArt(type: string, link?: string | null): string {
   if (type === "APPLAUSE" || type === "NEW_MEMBER") return PIECES.aplauso;
   if (type === "ACHIEVEMENT") return PIECES.estrella;
-  if (type !== "BIRTHDAY") return null;
-  const gift = link?.split("?regalo=")[1];
-  return gift && Object.hasOwn(GIFTS, gift) ? GIFTS[gift as keyof typeof GIFTS].image : GIFTS.pastel.image;
+  if (type === "BIRTHDAY") {
+    const gift = link?.split("?regalo=")[1];
+    return gift && Object.hasOwn(GIFTS, gift) ? GIFTS[gift as keyof typeof GIFTS].image : GIFTS.pastel.image;
+  }
+  const name = { EVENT_REMINDER: "evento", EVENT_CHANGE: "cambio-evento", MESSAGE: "mensaje", COMMUNITY: "comunidad", CREDENTIAL: "credencial" }[type] ?? "general";
+  return `/arte/aviso-${name}.webp`;
 }
 export const GIFT_KEYS = Object.keys(GIFTS) as Gift[];
 export const isGift = (value: unknown): value is Gift => typeof value === "string" && Object.hasOwn(GIFTS, value);

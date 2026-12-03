@@ -38,7 +38,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<{
                 {posts.map((p) => <Link key={p.id} href="/comunidad" className="block py-2"><p className="text-body-md text-body-md text-on-surface line-clamp-2">{p.body}</p><p className="text-label-sm text-label-sm text-outline">{p.author.name}</p></Link>)}
               </section>
             )}
-            {!people.length && !events.length && !posts.length && <EmptyState>Sin resultados para "{q}".</EmptyState>}
+            {!people.length && !events.length && !posts.length && <EmptyState art="busqueda">Sin resultados para "{q}".</EmptyState>}
           </div>
         )}
       </main>

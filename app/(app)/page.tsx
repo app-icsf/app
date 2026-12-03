@@ -10,6 +10,8 @@ import GiftButton from "@/components/GiftButton";
 import Highlight, { roundAction } from "@/components/Highlight";
 import ProgressBar from "@/components/ProgressBar";
 import { timeAgo, dayMonth, clockTime } from "@/lib/format";
+import { art, eventCover } from "@/lib/art";
+import { PIECES } from "@/lib/gifts";
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const user = await requireUser();
@@ -60,14 +62,14 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           <section className="px-margin py-space-sm">
             <div className="grid grid-cols-3 gap-2.5">
               {[
-                { value: goingCount, icon: "mic", label: "Sesiones agendadas", color: "text-secondary" },
-                { value: memberCount, icon: "hub", label: "Contactos activos", color: "text-stage-electric-blue" },
-                { value: unlockCount, icon: "stars", label: "Logros obtenidos", color: "text-ambassador-gold" },
+                { value: goingCount, image: art("inicio-sesiones"), label: "Sesiones agendadas" },
+                { value: memberCount, image: art("inicio-contactos"), label: "Contactos activos" },
+                { value: unlockCount, image: PIECES.estrella, label: "Logros obtenidos" },
               ].map((stat) => (
                 <div key={stat.label} className="bg-surface-card rounded-xl p-3 card-elevated flex flex-col gap-1.5">
                   <div className="flex items-center gap-1.5">
                     <span className="text-on-surface font-headline-md text-headline-md font-bold leading-none">{stat.value}</span>
-                    <span className={`material-symbols-outlined text-[20px] ${stat.color}`}>{stat.icon}</span>
+                    <img src={stat.image} alt="" className="w-7 h-7 object-contain" />
                   </div>
                   <span className="text-text-muted font-label-sm text-label-sm">{stat.label}</span>
                 </div>
@@ -78,21 +80,15 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           <section className="px-margin pt-space-sm pb-space-xs">
             <div className="grid grid-cols-3 gap-2.5">
               <Link href="/yo/credencial" className="bg-surface-card hover:bg-surface-container-low transition-colors rounded-xl p-3 flex flex-col items-center text-center gap-2 shadow-[0_2px_6px_rgba(11,25,44,0.04)] active:scale-95">
-                <div className="w-10 h-10 rounded-full bg-honor-amber-soft flex items-center justify-center">
-                  <span className="material-symbols-outlined text-ambassador-gold text-[22px]">badge</span>
-                </div>
+                <img src={art("aviso-credencial")} alt="" className="w-12 h-12 object-contain" />
                 <span className="font-label-sm text-label-sm text-on-surface font-semibold leading-tight">Credencial Verificada</span>
               </Link>
               <Link href="/academy" className="bg-surface-card hover:bg-surface-container-low transition-colors rounded-xl p-3 flex flex-col items-center text-center gap-2 shadow-[0_2px_6px_rgba(11,25,44,0.04)] active:scale-95">
-                <div className="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center">
-                  <span className="material-symbols-outlined text-secondary text-[22px]">school</span>
-                </div>
+                <img src={art("inicio-academy")} alt="" className="w-12 h-12 object-contain" />
                 <span className="font-label-sm text-label-sm text-on-surface font-semibold leading-tight">ICSF Academy</span>
               </Link>
               <Link href="/eventos" className="bg-surface-card hover:bg-surface-container-low transition-colors rounded-xl p-3 flex flex-col items-center text-center gap-2 shadow-[0_2px_6px_rgba(11,25,44,0.04)] active:scale-95">
-                <div className="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center">
-                  <span className="material-symbols-outlined text-stage-electric-blue text-[22px]">event_available</span>
-                </div>
+                <img src={art("aviso-evento")} alt="" className="w-12 h-12 object-contain" />
                 <span className="font-label-sm text-label-sm text-on-surface font-semibold leading-tight">Próxima Sesión</span>
               </Link>
             </div>
@@ -108,9 +104,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               {liveEvent && (
                 <div className="bg-surface-card rounded-2xl shadow-[0_2px_12px_rgba(11,25,44,0.07)] overflow-hidden">
                   <Link href="/eventos" className="relative block h-48 bg-gradient-to-br from-primary-container to-secondary">
-                    {liveEvent.coverUrl && (
+                    {eventCover(liveEvent) && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={liveEvent.coverUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                      <img src={eventCover(liveEvent)!} alt="" className="absolute inset-0 w-full h-full object-cover" />
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-primary-container via-primary-container/30 to-transparent" />
                     <div className="absolute top-3 left-4 flex gap-2">

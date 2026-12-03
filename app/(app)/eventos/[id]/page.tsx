@@ -3,6 +3,7 @@ import { requirePermission } from "@/lib/session";
 import { getEvent } from "@/lib/data";
 import DetailHeader from "@/components/DetailHeader";
 import { clockTime, longDate } from "@/lib/format";
+import { eventCover } from "@/lib/art";
 
 export default async function Evento({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ cambio?: string }> }) {
   const user = await requirePermission("events.read");
@@ -15,6 +16,7 @@ export default async function Evento({ params, searchParams }: { params: Promise
       <main className="flex-1 w-full bg-surface pt-16 pb-28 px-margin">
         {cambio && <p role="status" className="mt-4 rounded-xl bg-honor-amber-soft p-4 text-body-md">Este evento cambió. Revisa los datos y vuelve a añadirlo a tu calendario.</p>}
         <div className="mt-4 rounded-2xl bg-surface-card card-elevated p-4 space-y-2">
+          {eventCover(event) && <img src={eventCover(event)!} alt="" className="w-full aspect-video object-cover rounded-xl" />}
           <p className="font-label-md text-label-md text-secondary">{event.category?.name ?? "Evento"}</p>
           <h1 className="font-headline-md text-headline-md font-bold text-on-surface">{event.title}</h1>
           <p className="text-body-md text-on-surface">{longDate(event.startsAt)} · {clockTime(event.startsAt)}</p>

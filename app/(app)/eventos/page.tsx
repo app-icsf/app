@@ -6,6 +6,7 @@ import RootHeader from "@/components/RootHeader";
 import Avatar from "@/components/Avatar";
 import EmptyState from "@/components/EmptyState";
 import { dayMonth } from "@/lib/format";
+import { eventCover } from "@/lib/art";
 
 const TABS = [["proximos", "Próximos"], ["cerca", "Cerca de mí"], ["mios", "Mis eventos"]] as const;
 
@@ -51,7 +52,8 @@ export default async function Eventos({ searchParams }: { searchParams: Promise<
               if (featured) {
                 return (
                   <article key={e.id} className="w-full bg-surface-card rounded-xl overflow-hidden card-float flex flex-col">
-                    <div className="relative w-full h-40 bg-primary-container">
+                    <div className="relative w-full h-44 bg-primary-container">
+                      {eventCover(e) && <img src={eventCover(e)!} alt="" className="absolute inset-0 w-full h-full object-cover" />}
                       <div className="absolute inset-0 bg-gradient-to-t from-[#0B192C] via-[#0B192C]/50 to-transparent" />
                       <div className="absolute top-3 inset-x-3 flex items-center justify-between">
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B192C]/85 text-white font-label-sm uppercase tracking-widest">
@@ -86,9 +88,11 @@ export default async function Eventos({ searchParams }: { searchParams: Promise<
               }
               return (
                 <div key={e.id} className="bg-surface-card rounded-xl p-space-md card-elevated flex gap-3.5">
-                  <div className="shrink-0 w-14 h-14 rounded-lg bg-surface-container-high text-on-surface flex flex-col items-center justify-center">
-                    <span className="font-label-sm text-label-sm uppercase font-bold text-secondary">{month}</span>
-                    <span className="font-headline-sm text-headline-sm leading-none">{day}</span>
+                  <div className="relative overflow-hidden shrink-0 w-14 h-14 rounded-lg bg-primary-container text-white flex flex-col items-center justify-center">
+                    {eventCover(e) && <img src={eventCover(e)!} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+                    <div className="absolute inset-0 bg-black/40" />
+                    <span className="relative font-label-sm text-label-sm uppercase font-bold">{month}</span>
+                    <span className="relative font-headline-sm text-headline-sm leading-none">{day}</span>
                   </div>
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex items-center gap-1.5 text-body-sm text-body-sm text-on-surface-variant flex-wrap"><span className="font-medium text-secondary">{e.category?.name ?? "Evento"}</span><span>·</span><span>{e.location}</span></div>
@@ -114,7 +118,7 @@ export default async function Eventos({ searchParams }: { searchParams: Promise<
                 </div>
               );
             })}
-            {events.length === 0 && <EmptyState>No hay eventos en esta vista.</EmptyState>}
+            {events.length === 0 && <EmptyState art="eventos">No hay eventos en esta vista.</EmptyState>}
           </div>
 
           <div className="bg-primary-container rounded-xl p-space-md text-inverse-on-surface space-y-2">

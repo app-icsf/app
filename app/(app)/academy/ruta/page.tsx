@@ -7,6 +7,7 @@ import Avatar from "@/components/Avatar";
 import TierBadge from "@/components/TierBadge";
 import SectionLabel from "@/components/SectionLabel";
 import { pct, longDate } from "@/lib/format";
+import { programArt } from "@/lib/art";
 
 const STATUS_LABEL: Record<string, string> = { DONE: "Finalizado", IN_PROGRESS: "En Curso", LOCKED: "Próximo" };
 
@@ -26,6 +27,7 @@ export default async function RutaCertificacion() {
       <main className="flex-1 w-full bg-surface pt-16 pb-safe px-margin py-5 space-y-6">
         <section className="space-y-2">
           <div className="flex items-center gap-2 text-label-sm text-label-sm uppercase tracking-wider text-secondary"><span>Acreditación Oficial</span><span>·</span><span>{enrollment.cohort?.name}</span></div>
+          {programArt(enrollment.program.slug) && <img src={programArt(enrollment.program.slug)!} alt="" className="w-full aspect-video object-cover rounded-xl mb-3" />}
           <h1 className="font-headline-lg text-headline-lg text-on-surface">{enrollment.program.title}</h1>
           <p className="text-body-md text-body-md text-on-surface-variant">{enrollment.program.description}</p>
           <div className="flex items-center gap-3 pt-1">

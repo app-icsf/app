@@ -10,6 +10,7 @@ import IconCircle from "@/components/IconCircle";
 import EmptyState from "@/components/EmptyState";
 import MessageComposer from "@/components/MessageComposer";
 import { timeAgo } from "@/lib/format";
+import { communityArt } from "@/lib/art";
 
 const QUICK_REACTIONS = ["👏", "💡", "🔥", "🎯", "🙌"];
 
@@ -70,7 +71,9 @@ export default async function ComunidadDetalle({ params, searchParams }: { param
       <DetailHeader title={community.name} right={<span className="material-symbols-outlined text-inverse-primary text-[20px] pr-1">more_vert</span>} />
       <main className="flex-1 w-full bg-surface pt-16 pb-safe flex flex-col">
         <div className="px-margin py-3 bg-surface-container-low border-b border-border-subtle flex items-center gap-2.5">
-          <IconCircle icon="flag" tone="primary" size={40} />
+          {communityArt(community.slug)
+            ? <img src={communityArt(community.slug)!} alt="" className="w-12 h-12 shrink-0 rounded-full object-cover" />
+            : <IconCircle icon="flag" tone="primary" size={40} />}
           <div className="min-w-0 flex-1">
             <p className="font-label-lg text-label-lg text-on-surface truncate">{community.name} {chapter && <span className="text-body-sm text-body-sm text-secondary font-normal">Activo</span>}</p>
             <p className="text-body-sm text-body-sm text-on-surface-variant">{chapter?.description ?? `${community._count.members} miembros en este espacio`}</p>
@@ -90,7 +93,7 @@ export default async function ComunidadDetalle({ params, searchParams }: { param
             </div>
           )}
           {aviso && estado !== "revision" && !aviso.includes("tema delicado") && <p role="alert" className="rounded-lg bg-honor-amber-soft text-on-tertiary-container text-body-sm p-3">{aviso}</p>}
-          {posts.length === 0 && <EmptyState>Aún no hay publicaciones. Sé la primera persona en escribir.</EmptyState>}
+          {posts.length === 0 && <EmptyState art="publicaciones">Aún no hay publicaciones. Sé la primera persona en escribir.</EmptyState>}
           {posts.map((p) => (
             <article key={p.id} id={`post-${p.id}`} className="scroll-mt-20 bg-surface-card rounded-xl p-space-md card-elevated space-y-space-sm">
               <div className="flex items-start gap-3">
