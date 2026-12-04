@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { requireUser } from "@/lib/session";
 import { getCredential } from "@/lib/data";
 import DetailHeader from "@/components/DetailHeader";
-import { readSocials } from "@/lib/socials";
+import { SocialStrip } from "@/components/SocialLinks";
 import { federationVerifyUrl } from "@/lib/verify-links";
 
 function isoDay(date: Date) {
@@ -35,7 +35,6 @@ export async function CredentialFor(userId: string) {
   const status = statusCopy(credential.status);
   const vigencia = credential.expiresAt ? isoDay(credential.expiresAt) : null;
   const heading = `${credential.user.name}${profile?.country ? ` | ${profile.country}` : ""}`;
-  const socials = readSocials(profile?.socials);
   const facts = [
     profile?.city ? { mark: "⌖", lines: [profile.city.toUpperCase(), profile.country].filter(Boolean) as string[] } : null,
     profile?.region ? { mark: "◎", lines: [profile.region] } : null,
@@ -100,16 +99,10 @@ export async function CredentialFor(userId: string) {
             </div>
           )}
 
-          {socials.length > 0 && (
-            <div className="text-[14px]">
-              <p className="text-[11px] tracking-[2.5px] text-[#d29a36] mb-2">REDES PROFESIONALES</p>
-              {socials.map((social) => (
-                <a key={social.url} href={social.url} target="_blank" rel="noopener noreferrer" className="block text-[#1677b8] py-0.5">
-                  {social.network[0].toUpperCase() + social.network.slice(1)} ↗
-                </a>
-              ))}
-            </div>
-          )}
+          <div>
+            <p className="text-[11px] tracking-[2.5px] text-[#d29a36] mb-2">REDES PROFESIONALES</p>
+            <SocialStrip value={profile?.socials} />
+          </div>
         </section>
       </main>
     </>

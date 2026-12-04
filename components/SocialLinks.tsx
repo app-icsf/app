@@ -1,4 +1,4 @@
-import { readSocials, SOCIAL_LABEL, type SocialNetwork } from "@/lib/socials";
+import { readSocials, SOCIAL_LABEL, SOCIAL_ORDER, SOCIAL_STANDARD, type SocialNetwork } from "@/lib/socials";
 
 function Glyph({ network }: { network: SocialNetwork }) {
   const common = { viewBox: "0 0 24 24", width: 18, height: 18, fill: "currentColor", "aria-hidden": true as const };
@@ -69,6 +69,38 @@ export default function SocialLinks({ value }: { value: unknown }) {
           <Glyph network={link.network} />
         </a>
       ))}
+    </nav>
+  );
+}
+
+const BRAND: Record<SocialNetwork, string> = {
+  linkedin: "#0a66c2",
+  instagram: "#e4405f",
+  facebook: "#1877f2",
+  youtube: "#ff0000",
+  tiktok: "#111111",
+  x: "#111111",
+  website: "#1677b8",
+};
+
+/** Todas las redes estándar: encendidas las que tienen enlace, apagadas las demás. */
+export function SocialStrip({ value }: { value: unknown }) {
+  const urls = new Map(readSocials(value).map((link) => [link.network, link.url]));
+  const shown = SOCIAL_ORDER.filter((network) => SOCIAL_STANDARD.includes(network) || urls.has(network));
+  return (
+    <nav aria-label="Redes profesionales" className="flex flex-wrap items-center gap-2">
+      {shown.map((network) => {
+        const url = urls.get(network);
+        return url ? (
+          <a key={network} href={url} target="_blank" rel="noopener noreferrer" aria-label={`${SOCIAL_LABEL[network]} (abre en otra pestaña)`} title={SOCIAL_LABEL[network]} style={{ backgroundColor: BRAND[network] }} className="h-10 w-10 rounded-full text-white shadow-md flex items-center justify-center active:scale-95">
+            <Glyph network={network} />
+          </a>
+        ) : (
+          <span key={network} role="img" aria-label={`${SOCIAL_LABEL[network]}: sin enlace`} title={`${SOCIAL_LABEL[network]}: sin enlace`} className="h-10 w-10 rounded-full bg-[#eef0f3] text-[#b9c0ca] flex items-center justify-center">
+            <Glyph network={network} />
+          </span>
+        );
+      })}
     </nav>
   );
 }

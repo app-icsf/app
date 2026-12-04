@@ -4,6 +4,9 @@ export type SocialNetwork = (typeof SOCIAL_ORDER)[number];
 
 export type SocialLink = { network: SocialNetwork; url: string };
 
+/** Redes que se muestran siempre en la credencial; «website» solo aparece si tiene enlace. */
+export const SOCIAL_STANDARD: readonly SocialNetwork[] = ["linkedin", "instagram", "facebook", "youtube", "tiktok", "x"];
+
 export const SOCIAL_LABEL: Record<SocialNetwork, string> = {
   linkedin: "LinkedIn",
   instagram: "Instagram",
