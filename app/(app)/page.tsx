@@ -11,7 +11,6 @@ import Highlight, { roundAction } from "@/components/Highlight";
 import ProgressBar from "@/components/ProgressBar";
 import { timeAgo, dayMonth, clockTime } from "@/lib/format";
 import { art, eventCover } from "@/lib/art";
-import { PIECES } from "@/lib/gifts";
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const user = await requireUser();
@@ -64,7 +63,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               {[
                 { value: goingCount, image: art("inicio-sesiones"), label: "Sesiones agendadas" },
                 { value: memberCount, image: art("aviso-comunidad"), label: "Contactos activos" },
-                { value: unlockCount, image: PIECES.estrella, label: "Logros obtenidos" },
+                { value: unlockCount, image: art("inicio-logros"), label: "Logros obtenidos" },
               ].map((stat) => (
                 <div key={stat.label} className="px-2 flex flex-col items-center text-center gap-1.5">
                   <dt className="order-2 text-text-muted font-label-sm text-label-sm leading-tight">{stat.label}</dt>
