@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/session";
 import { getEvent } from "@/lib/data";
 import DetailHeader from "@/components/DetailHeader";
-import { clockTime, longDate } from "@/lib/format";
+import { eventClock, eventLongDate, hasStarted } from "@/lib/event-time";
+import ZoomButton from "@/components/ZoomButton";
 import { eventCover } from "@/lib/art";
 
 export default async function Evento({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ cambio?: string }> }) {
@@ -19,9 +20,10 @@ export default async function Evento({ params, searchParams }: { params: Promise
           {eventCover(event) && <img src={eventCover(event)!} alt="" className="w-full aspect-video object-cover rounded-xl" />}
           <p className="font-label-md text-label-md text-secondary">{event.category?.name ?? "Evento"}</p>
           <h1 className="font-headline-md text-headline-md font-bold text-on-surface">{event.title}</h1>
-          <p className="text-body-md text-on-surface">{longDate(event.startsAt)} · {clockTime(event.startsAt)}</p>
+          <p className="text-body-md text-on-surface">{eventLongDate(event.startsAt)} · {eventClock(event.startsAt)} <span className="text-text-muted">(centro de México)</span></p>
           {event.location && <p className="text-body-md text-on-surface-variant">{event.location}</p>}
           {event.description && <p className="text-body-md text-on-surface-variant whitespace-pre-wrap">{event.description}</p>}
+          {event.meetingUrl && <ZoomButton url={event.meetingUrl} live={hasStarted(event.startsAt)} />}
           <a href={`/api/eventos/${event.id}/ics`} className="mt-2 inline-flex items-center gap-1.5 bg-secondary text-on-secondary rounded-lg px-4 h-11 font-label-lg text-label-lg">
             <span className="material-symbols-outlined text-[18px]">edit_calendar</span>{cambio ? "Actualizar en mi calendario" : "Añadir a mi calendario"}
           </a>

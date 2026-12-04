@@ -1,3 +1,5 @@
+import { eventDayMonth, hasStarted } from "@/lib/event-time";
+import ZoomButton from "@/components/ZoomButton";
 import Link from "next/link";
 import { requirePermission } from "@/lib/session";
 import { getEvents } from "@/lib/data";
@@ -5,7 +7,6 @@ import { toggleRsvp } from "@/lib/actions";
 import RootHeader from "@/components/RootHeader";
 import Avatar from "@/components/Avatar";
 import EmptyState from "@/components/EmptyState";
-import { dayMonth } from "@/lib/format";
 import { eventCover } from "@/lib/art";
 
 const TABS = [["proximos", "Próximos"], ["cerca", "Cerca de mí"], ["mios", "Mis eventos"]] as const;
@@ -45,7 +46,7 @@ export default async function Eventos({ searchParams }: { searchParams: Promise<
 
           <div className="space-y-4">
             {events.map((e, i) => {
-              const { day, month } = dayMonth(e.startsAt);
+              const { day, month } = eventDayMonth(e.startsAt);
               const status = rsvpMap.get(e.id);
               const spotsLeft = e.capacity ? Math.max(0, e.capacity - e.rsvps.filter((r) => r.status === "GOING").length) : null;
               const featured = i === 0 && tab === "proximos" && !cat;
@@ -77,6 +78,7 @@ export default async function Eventos({ searchParams }: { searchParams: Promise<
                     <div className="p-4 space-y-2">
                       <p className="text-body-sm text-on-surface-variant">{e.location}{e.kind === "HYBRID" ? " · Híbrido" : e.kind === "ONLINE" ? " · Online" : ""}</p>
                       {e.description && <p className="text-body-sm text-on-surface-variant line-clamp-2">{e.description}</p>}
+                      {e.meetingUrl && <ZoomButton url={e.meetingUrl} live={hasStarted(e.startsAt)} />}
                       <form action={async () => { "use server"; await toggleRsvp(e.id, "GOING", "/eventos"); }}>
                         <button className={`w-full h-11 rounded-lg font-label-md ${status === "GOING" ? "bg-surface-container text-on-surface-variant" : "bg-secondary text-on-secondary"}`}>
                           {status === "GOING" ? "Cancelar asistencia" : "Confirmar inscripción"}
@@ -102,6 +104,7 @@ export default async function Eventos({ searchParams }: { searchParams: Promise<
                       {e.rsvps.length > 0 && <div className="flex -space-x-2">{e.rsvps.slice(0, 3).map((r) => <Avatar key={r.userId} name={r.user.name} size={22} className="ring-2 ring-surface-container-lowest" />)}</div>}
                       <p className="text-body-sm text-body-sm text-on-surface-variant">{e.rsvps.length > 0 ? `+${e.rsvps.length} asistirán` : "Sé el primero en asistir"}{spotsLeft !== null && ` · ${spotsLeft} lugares`}{e.ceuCredits ? ` · ${e.ceuCredits} CCEUs` : ""}</p>
                     </div>
+                    {e.meetingUrl && <ZoomButton url={e.meetingUrl} live={hasStarted(e.startsAt)} />}
                     <div className="flex items-center gap-2 pt-1.5">
                       <form action={async () => { "use server"; await toggleRsvp(e.id, "GOING", "/eventos"); }} className="flex-1">
                         <button className={`w-full h-10 rounded-lg font-label-md text-label-md flex items-center justify-center gap-1.5 ${status === "GOING" ? "bg-surface-container text-on-surface-variant" : "bg-primary-container text-on-primary"}`}>

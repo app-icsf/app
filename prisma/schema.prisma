@@ -405,14 +405,25 @@ model Event {
   startsAt    DateTime
   location    String?
   coverUrl    String?
+  meetingUrl  String? // enlace de Zoom para entrar a la sesión
   capacity    Int?
   ceuCredits  Float?
   chapterId   String?
   chapter     Chapter?        @relation(fields: [chapterId], references: [id])
   rsvps       EventRsvp[]
   creditLedger CreditLedger[]
+  reminders   EventReminder[]
 
   @@index([startsAt])
+}
+
+model EventReminder { // recordatorios ya enviados
+  eventId String
+  key     String
+  sentAt  DateTime @default(now())
+  event   Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, key])
 }
 
 model EventRsvp {

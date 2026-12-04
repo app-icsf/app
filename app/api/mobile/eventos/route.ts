@@ -17,6 +17,7 @@ export async function GET(req: NextRequest) {
       title: event.title,
       description: event.description,
       location: event.location,
+      meetingUrl: event.meetingUrl,
       kind: event.kind,
       categoryKey: event.category?.key ?? null,
       spotsLeft: event.capacity ? Math.max(0, event.capacity - event.rsvps.filter((r) => r.status === "GOING").length) : null,

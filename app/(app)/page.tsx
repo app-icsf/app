@@ -1,3 +1,5 @@
+import { eventClock, eventDayMonth, hasStarted, isEventToday } from "@/lib/event-time";
+import ZoomButton from "@/components/ZoomButton";
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { getHomeFeed } from "@/lib/data";
@@ -9,7 +11,7 @@ import ApplauseButton from "@/components/ApplauseButton";
 import GiftButton from "@/components/GiftButton";
 import Highlight, { roundAction } from "@/components/Highlight";
 import ProgressBar from "@/components/ProgressBar";
-import { timeAgo, dayMonth, clockTime } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
 import { art, eventCover } from "@/lib/art";
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -109,11 +111,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-primary-container via-primary-container/30 to-transparent" />
                     <div className="absolute top-3 left-4 flex gap-2">
-                      <span className="rounded-full bg-error text-on-error font-label-sm text-label-sm px-3 py-1 uppercase">{liveEvent.startsAt.toDateString() === new Date().toDateString() ? "Hoy" : "Próximo"}</span>
+                      <span className="rounded-full bg-error text-on-error font-label-sm text-label-sm px-3 py-1 uppercase">{hasStarted(liveEvent.startsAt) ? "En vivo" : isEventToday(liveEvent.startsAt) ? "Hoy" : "Próximo"}</span>
                       <span className="rounded-full bg-primary-container/80 text-on-primary font-label-sm text-label-sm px-3 py-1">{liveEvent._count.rsvps} {liveEvent._count.rsvps === 1 ? "confirmado" : "confirmados"}</span>
                     </div>
                     <div className="absolute left-4 right-4 bottom-3">
-                      <p className="font-label-sm text-label-sm text-inverse-primary uppercase">{liveEvent.category?.name ?? "Agenda ICSF"} · {dayMonth(liveEvent.startsAt).day} {dayMonth(liveEvent.startsAt).month} · {clockTime(liveEvent.startsAt)}</p>
+                      <p className="font-label-sm text-label-sm text-inverse-primary uppercase">{liveEvent.category?.name ?? "Agenda ICSF"} · {eventDayMonth(liveEvent.startsAt).day} {eventDayMonth(liveEvent.startsAt).month} · {eventClock(liveEvent.startsAt)}</p>
                       <p className="font-headline-sm text-headline-sm text-on-primary font-bold line-clamp-2">{liveEvent.title}</p>
                     </div>
                   </Link>
@@ -128,6 +130,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                         {liveEvent.rsvps.length === 0 ? liveEvent.location ?? "Sé el primero en confirmar" : liveEvent.rsvps[0].user.name.split(" ")[0] + (liveEvent._count.rsvps > 1 ? ` y ${liveEvent._count.rsvps - 1} más` : "")}
                       </span>
                     </div>
+                    {liveEvent.meetingUrl && <ZoomButton url={liveEvent.meetingUrl} live={hasStarted(liveEvent.startsAt)} />}
                     <form action={async () => { "use server"; await toggleRsvp(liveEvent.id, "GOING", "/"); }}>
                       <button className="w-full justify-center bg-secondary text-on-secondary rounded-lg px-4 h-11 font-label-lg text-label-lg flex items-center gap-1.5 active:scale-95 transition-all">
                         <span className="material-symbols-outlined text-[18px]">{myRsvp?.status === "GOING" ? "check_circle" : "event_available"}</span>{myRsvp?.status === "GOING" ? "Asistiré" : "Confirmar Asistencia"}
@@ -192,7 +195,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
               </div>
               <div className="flex flex-col gap-2.5">
                 {agenda.map((e, i) => {
-                  const { day, month } = dayMonth(e.startsAt);
+                  const { day, month } = eventDayMonth(e.startsAt);
                   return (
                     <Link key={e.id} href="/eventos" className="bg-surface-card rounded-xl p-3.5 card-elevated flex items-center gap-3">
                       <div className={`w-12 h-14 rounded-lg flex flex-col items-center justify-center shrink-0 ${i === 1 ? "bg-honor-amber-soft" : "bg-surface-container-high"}`}>
@@ -200,7 +203,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                         <span className="font-headline-md text-headline-md font-bold text-on-surface leading-none">{day}</span>
                       </div>
                       <div className="flex flex-col min-w-0 flex-grow">
-                        <span className="font-label-sm text-label-sm text-text-muted">{clockTime(e.startsAt)} · {e.category?.name ?? "Evento"}</span>
+                        <span className="font-label-sm text-label-sm text-text-muted">{eventClock(e.startsAt)} · {e.category?.name ?? "Evento"}</span>
                         <h3 className="font-label-lg text-label-lg text-on-surface font-bold truncate">{e.title}</h3>
                         <span className="font-body-sm text-body-sm text-on-surface-variant truncate">{e.location}</span>
                       </div>

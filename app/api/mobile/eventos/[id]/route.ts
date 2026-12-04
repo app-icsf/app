@@ -13,6 +13,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
     title: event.title,
     description: event.description,
     location: event.location,
+    meetingUrl: event.meetingUrl,
     kind: event.kind,
     startsAt: event.startsAt.toISOString(),
     category: event.category?.name ?? null,

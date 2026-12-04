@@ -1,6 +1,7 @@
 // Capa de datos: una función de lectura por pantalla. El resultado se guarda en `.cache/sections`
 // (ver docs/CACHE_LOCAL.md): la siguiente visita lee el archivo y no vuelve a consultar Postgres.
 // `cache()` de React solo deduplica dentro del mismo request.
+import { liveSince } from "./event-time";
 import { activitiesFor, withBadge } from "./badge-rules";
 import { refreshBadges } from "./badges";
 import { createHash } from "crypto";
@@ -50,10 +51,10 @@ export async function getHomeFeed(userId: string) {
     db.user.findMany({ where: { id: { not: userId }, ...publicDirectoryUser, createdAt: { gte: new Date(Date.now() - 30 * 86400000) } }, orderBy: { createdAt: "desc" }, take: 3, include: { profile: true } }),
     db.post.findFirst({ where: { kind: "PUBLICATION", moderation: "PUBLISHED" }, orderBy: { createdAt: "desc" }, include: { author: { include: { profile: { select: { avatarUrl: true } } } } } }),
     db.post.findMany({ where: { kind: "THREAD", parentId: null, moderation: "PUBLISHED" }, orderBy: { createdAt: "desc" }, take: 2, include: { author: { include: { profile: { include: { tier: true } } } }, community: { select: { name: true } }, topics: { include: { topic: true }, take: 1 }, _count: { select: { replies: { where: { moderation: "PUBLISHED" } }, reactions: true } } } }),
-    db.event.findFirst({ where: { startsAt: { gte: new Date() } }, orderBy: { startsAt: "asc" }, include: { category: true, chapter: true, _count: { select: { rsvps: { where: { status: { in: ["GOING", "INTERESTED"] } } } } }, rsvps: { where: { status: { in: ["GOING", "INTERESTED"] } }, include: { user: { include: { profile: true } } }, take: 3 } } }),
+    db.event.findFirst({ where: { startsAt: { gte: liveSince() } }, orderBy: { startsAt: "asc" }, include: { category: true, chapter: true, _count: { select: { rsvps: { where: { status: { in: ["GOING", "INTERESTED"] } } } } }, rsvps: { where: { status: { in: ["GOING", "INTERESTED"] } }, include: { user: { include: { profile: true } } }, take: 3 } } }),
     db.profile.findFirst({ where: { userId: { not: userId }, user: publicDirectoryUser, chapterId: me.chapterId, topics: { some: { topicId: { in: me.topics.map((t) => t.topicId) } } } }, include: { user: true, tier: true, topics: { include: { topic: true } } } }),
     db.notification.count({ where: { userId, readAt: null } }),
-    db.event.findMany({ where: { startsAt: { gte: new Date() } }, orderBy: { startsAt: "asc" }, take: 3, include: { category: true } }),
+    db.event.findMany({ where: { startsAt: { gte: liveSince() } }, orderBy: { startsAt: "asc" }, take: 3, include: { category: true } }),
     getAcademyHome(userId),
     // Contactos del miembro: conexiones aceptadas, las haya pedido él o la otra persona.
     db.connection.count({ where: { status: "ACCEPTED", OR: [{ from: { userId } }, { to: { userId } }] } }),
@@ -337,7 +338,7 @@ export async function getConversation(id: string, userId: string) {
 export async function getEvents(userId: string) {
   return sectionCache(`eventos-${userId}`, TTL.section, async () => {
   const [upcoming, categories, myRsvps] = await Promise.all([
-    db.event.findMany({ where: { startsAt: { gte: new Date() } }, orderBy: { startsAt: "asc" }, include: { category: true, chapter: true, rsvps: { include: { user: { include: { profile: true } } } } } }),
+    db.event.findMany({ where: { startsAt: { gte: liveSince() } }, orderBy: { startsAt: "asc" }, include: { category: true, chapter: true, rsvps: { include: { user: { include: { profile: true } } } } } }),
     db.eventCategory.findMany(),
     db.eventRsvp.findMany({ where: { userId }, select: { eventId: true, status: true } }),
   ]);

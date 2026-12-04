@@ -11,6 +11,7 @@ import { slugify } from "./slug";
 import { resolvePlace } from "./places";
 import { notifyQuestion, notifyReply } from "./community";
 import { sendPush } from "./push";
+import { meetingLink, parseEventInput } from "./event-time";
 
 function revalidateAdmin() {
   changedStable();
@@ -145,8 +146,9 @@ export async function adminCreateEvent(formData: FormData) {
       title,
       description: String(formData.get("description") ?? "") || null,
       categoryId: String(formData.get("categoryId") ?? "") || null,
-      startsAt: new Date(String(formData.get("startsAt") ?? Date.now())),
+      startsAt: parseEventInput(String(formData.get("startsAt") ?? "")),
       location: String(formData.get("location") ?? "") || null,
+      meetingUrl: meetingLink(String(formData.get("meetingUrl") ?? "")),
       kind: String(formData.get("kind") ?? "HYBRID"),
       capacity: Number(formData.get("capacity") || 0) || null,
       ceuCredits: Number(formData.get("ceuCredits") || 0) || null,
@@ -167,13 +169,14 @@ export async function adminUpdateEvent(formData: FormData) {
   const title = String(formData.get("title") ?? "").trim();
   if (!old || !title) return;
   const text = (key: string) => String(formData.get(key) ?? "").trim() || null;
-  const typed = new Date(String(formData.get("startsAt") ?? ""));
+  const typed = parseEventInput(String(formData.get("startsAt") ?? ""));
   // El campo no lleva segundos: si el minuto es el mismo, la hora no cambió.
   const sameMinute = Math.floor(typed.getTime() / 60000) === Math.floor(old.startsAt.getTime() / 60000);
   const next = {
     title,
     startsAt: Number.isNaN(typed.getTime()) || sameMinute ? old.startsAt : typed,
     location: text("location"),
+    meetingUrl: meetingLink(text("meetingUrl") ?? ""),
     description: text("description"),
     kind: text("kind") ?? old.kind,
     categoryId: text("categoryId"),
@@ -182,7 +185,7 @@ export async function adminUpdateEvent(formData: FormData) {
     ceuCredits: Number(formData.get("ceuCredits") || 0) || null,
   };
   const labels: Record<keyof typeof next, string> = {
-    title: "el nombre", startsAt: "la fecha u hora", location: "el lugar", description: "la descripción",
+    title: "el nombre", startsAt: "la fecha u hora", location: "el lugar", meetingUrl: "el enlace de Zoom", description: "la descripción",
     kind: "la modalidad", categoryId: "la categoría", chapterId: "el capítulo", capacity: "el cupo", ceuCredits: "los CCEUs",
   };
   const plain = (v: unknown) => (v instanceof Date ? v.getTime() : typeof v === "string" ? v.replace(/\r\n/g, "\n").trim() : (v ?? null));

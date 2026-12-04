@@ -71,6 +71,7 @@ export async function GET(req: NextRequest) {
           location: event.location,
           startsAt: event.startsAt.toISOString(),
           category: event.category?.name ?? null,
+          meetingUrl: event.meetingUrl,
           rsvpCount: event._count.rsvps,
           coverUrl: abs(origin, event.coverUrl),
           attendees: event.rsvps.map((r) => ({ name: r.user.name, avatarUrl: abs(origin, r.user.profile?.avatarUrl) })),
