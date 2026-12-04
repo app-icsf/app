@@ -63,7 +63,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             <dl className="grid grid-cols-3 divide-x divide-outline-variant/50 bg-surface-card rounded-2xl card-elevated py-3">
               {[
                 { value: goingCount, image: art("inicio-sesiones"), label: "Sesiones agendadas" },
-                { value: memberCount, image: art("inicio-contactos"), label: "Contactos activos" },
+                { value: memberCount, image: art("aviso-comunidad"), label: "Contactos activos" },
                 { value: unlockCount, image: PIECES.estrella, label: "Logros obtenidos" },
               ].map((stat) => (
                 <div key={stat.label} className="px-2 flex flex-col items-center text-center gap-1.5">
