@@ -6,6 +6,7 @@ Uso: python3 scripts/import-badges.py <carpeta con comunidad-01.png, …>
 import hashlib
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -32,3 +33,17 @@ for source in sorted(Path(sys.argv[1]).iterdir()):
 
 manifest.write_text(json.dumps(dict(sorted(images.items())), indent=2) + "\n")
 print(len(images), "de 45 insignias con imagen")
+
+# La app las lleva empaquetadas para pintarlas al instante; con huella distinta las baja de la web.
+app = root.parent / "icsf_flutter"
+if app.exists():
+    assets = app / "assets" / "insignias"
+    assets.mkdir(parents=True, exist_ok=True)
+    for name in images:
+        shutil.copyfile(out / f"{name}.webp", assets / f"{name}.webp")
+    rows = "".join(f"  '{name}': '{stamp}',\n" for name, stamp in sorted(images.items()))
+    (app / "lib" / "badge_assets.dart").write_text(
+        "// Generado por icsf-app/scripts/import-badges.py. No editar a mano.\n"
+        f"const badgeAssets = <String, String>{{\n{rows}}};\n"
+    )
+    print("Copiadas a la app; falta armar el APK.")
