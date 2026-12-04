@@ -60,21 +60,21 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           </section>
 
           <section className="px-margin py-space-sm">
-            <div className="grid grid-cols-3 gap-2.5">
+            <dl className="grid grid-cols-3 divide-x divide-outline-variant/50 bg-surface-card rounded-2xl card-elevated py-3">
               {[
                 { value: goingCount, image: art("inicio-sesiones"), label: "Sesiones agendadas" },
                 { value: memberCount, image: art("inicio-contactos"), label: "Contactos activos" },
                 { value: unlockCount, image: PIECES.estrella, label: "Logros obtenidos" },
               ].map((stat) => (
-                <div key={stat.label} className="bg-surface-card rounded-xl p-3 card-elevated flex flex-col gap-1.5">
-                  <div className="flex items-center gap-1.5">
+                <div key={stat.label} className="px-2 flex flex-col items-center text-center gap-1.5">
+                  <dt className="order-2 text-text-muted font-label-sm text-label-sm leading-tight">{stat.label}</dt>
+                  <dd className="order-1 flex items-center gap-1.5">
                     <span className="text-on-surface font-headline-md text-headline-md font-bold leading-none">{stat.value}</span>
                     <img src={stat.image} alt="" className="w-7 h-7 object-contain" />
-                  </div>
-                  <span className="text-text-muted font-label-sm text-label-sm">{stat.label}</span>
+                  </dd>
                 </div>
               ))}
-            </div>
+            </dl>
           </section>
 
           <section className="px-margin pt-space-sm pb-space-xs">
