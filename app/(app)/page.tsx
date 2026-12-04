@@ -18,7 +18,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const user = await requireUser();
   const { error } = await searchParams;
   const {
-    me, birthdays = [], newMembers = [], publication, threads, event, myRsvp, suggestion,
+    me, birthdays = [], newMembers = [], publication, threads, event, myRsvp, suggestions,
     academy, agenda, memberCount, credential, unlockCount, goingCount,
   } = await getHomeFeed(user.id);
   const first = (me.user.name ?? user.name ?? "").split(" ")[0] || "colega";
@@ -245,28 +245,23 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             </section>
           )}
 
-          {suggestion && (
+          {suggestions.length > 0 && (
             <section className="px-margin space-y-space-sm pb-2">
-              <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold">Alguien que quizá deberías conocer</h2>
-              <div className="bg-surface-card rounded-xl p-space-md card-elevated space-y-4">
-                <div className="flex items-center gap-3.5">
-                  <Avatar name={suggestion.user.name} size={64} />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap"><h3 className="text-headline-sm font-headline-sm font-bold text-on-surface">{suggestion.user.name}</h3><TierBadge tier={suggestion.tier} /></div>
-                    <p className="text-body-sm font-body-sm text-on-surface-variant flex items-center gap-1 mt-0.5"><span className="material-symbols-outlined text-[14px]">location_on</span>{[suggestion.city, suggestion.country].filter(Boolean).join(", ")}</p>
-                    <p className="text-label-md font-label-md text-on-surface mt-1">{suggestion.topics.map((t) => t.topic.name).join(" · ")}</p>
-                    <p className="text-body-sm text-on-surface-variant mt-2">{(() => {
-                      const shared = suggestion.topics.filter((t) => me.topics.some((m) => m.topicId === t.topicId)).map((t) => t.topic.name);
-                      const bits = [
-                        shared.length ? `Comparten ${shared.slice(0, 2).join(" y ")}` : null,
-                        me.chapter ? `capítulo ${me.chapter.name}` : null,
-                      ].filter(Boolean);
-                      return bits.length ? `${bits.join(", ")}.` : "Coinciden en la red ICSF.";
-                    })()}</p>
+              <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold">Personas que quizá deberías conocer</h2>
+              {suggestions.map((person) => (
+                <div key={person.slug} className="bg-surface-card rounded-xl p-space-md card-elevated space-y-3">
+                  <div className="flex items-start gap-3.5">
+                    <Avatar name={person.name} src={person.avatarUrl} size={56} />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap"><h3 className="text-headline-sm font-headline-sm font-bold text-on-surface">{person.name}</h3><TierBadge tier={person.tier} /></div>
+                      <p className="text-body-sm font-body-sm text-on-surface-variant flex items-center gap-1 mt-0.5"><span className="material-symbols-outlined text-[14px]">location_on</span>{[person.city, person.country].filter(Boolean).join(", ")}</p>
+                      <p className="text-label-md font-label-md text-secondary mt-1">{person.topics.join(" · ")}</p>
+                      <p className="text-body-sm text-on-surface-variant mt-1">{person.reason}</p>
+                    </div>
                   </div>
+                  <Link href={`/miembros/${person.slug}`} className="w-full h-11 rounded-lg bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-label-md font-label-md transition-all active:scale-[0.99] flex items-center justify-center card-elevated border border-border-subtle">Conocer perfil</Link>
                 </div>
-                <Link href={`/miembros/${suggestion.slug}`} className="w-full h-11 rounded-lg bg-surface-container-lowest hover:bg-surface-container-low text-on-surface text-label-md font-label-md transition-all active:scale-[0.99] flex items-center justify-center card-elevated border border-border-subtle">Conocer perfil</Link>
-              </div>
+              ))}
             </section>
           )}
         </div>

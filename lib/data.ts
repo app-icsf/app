@@ -1,6 +1,7 @@
 // Capa de datos: una función de lectura por pantalla. El resultado se guarda en `.cache/sections`
 // (ver docs/CACHE_LOCAL.md): la siguiente visita lee el archivo y no vuelve a consultar Postgres.
 // `cache()` de React solo deduplica dentro del mismo request.
+import { suggestPeople } from "./suggestions";
 import { liveSince } from "./event-time";
 import { activitiesFor, withBadge } from "./badge-rules";
 import { refreshBadges } from "./badges";
@@ -44,15 +45,15 @@ export function getHeaderProfile(userId: string) {
 export async function getHomeFeed(userId: string) {
   // El día va en la clave: los cumpleaños cambian a medianoche, no cuando vence el plazo.
   const today = birthdayKey();
-  return sectionCache(`inicio-${userId}-${today}`, TTL.section, async () => {
+  return sectionCache(`inicio-${userId}-${today}-v2`, TTL.section, async () => {
   const me = await getMyProfile(userId);
-  const [birthdays, newMembers, publication, threads, event, suggestion, notifCount, agenda, academy, memberCount, credential, unlockCount, goingCount] = await Promise.all([
+  const [birthdays, newMembers, publication, threads, event, suggestions, notifCount, agenda, academy, memberCount, credential, unlockCount, goingCount] = await Promise.all([
     db.profile.findMany({ where: { userId: { not: userId }, user: publicDirectoryUser, birthday: today }, include: { user: true }, take: 5 }),
     db.user.findMany({ where: { id: { not: userId }, ...publicDirectoryUser, createdAt: { gte: new Date(Date.now() - 30 * 86400000) } }, orderBy: { createdAt: "desc" }, take: 3, include: { profile: true } }),
     db.post.findFirst({ where: { kind: "PUBLICATION", moderation: "PUBLISHED" }, orderBy: { createdAt: "desc" }, include: { author: { include: { profile: { select: { avatarUrl: true } } } } } }),
     db.post.findMany({ where: { kind: "THREAD", parentId: null, moderation: "PUBLISHED" }, orderBy: { createdAt: "desc" }, take: 2, include: { author: { include: { profile: { include: { tier: true } } } }, community: { select: { name: true } }, topics: { include: { topic: true }, take: 1 }, _count: { select: { replies: { where: { moderation: "PUBLISHED" } }, reactions: true } } } }),
     db.event.findFirst({ where: { startsAt: { gte: liveSince() } }, orderBy: { startsAt: "asc" }, include: { category: true, chapter: true, _count: { select: { rsvps: { where: { status: { in: ["GOING", "INTERESTED"] } } } } }, rsvps: { where: { status: { in: ["GOING", "INTERESTED"] } }, include: { user: { include: { profile: true } } }, take: 3 } } }),
-    db.profile.findFirst({ where: { userId: { not: userId }, user: publicDirectoryUser, chapterId: me.chapterId, topics: { some: { topicId: { in: me.topics.map((t) => t.topicId) } } } }, include: { user: true, tier: true, topics: { include: { topic: true } } } }),
+    suggestPeople(userId, publicDirectoryUser, today),
     db.notification.count({ where: { userId, readAt: null } }),
     db.event.findMany({ where: { startsAt: { gte: liveSince() } }, orderBy: { startsAt: "asc" }, take: 3, include: { category: true } }),
     getAcademyHome(userId),
@@ -65,7 +66,7 @@ export async function getHomeFeed(userId: string) {
   const myRsvp = event ? await db.eventRsvp.findUnique({ where: { eventId_userId: { eventId: event.id, userId } } }) : null;
   const applauded = await applaudedBy(me.slug, newMembers.map((m) => m.id));
   const gifted = await giftedBy(me.slug, birthdays.map((b) => b.userId));
-  return { me, birthdays: birthdays.map((b) => ({ ...b, gifted: gifted.has(b.userId) })), newMembers: newMembers.map((m) => ({ ...m, applauded: applauded.has(m.id) })), publication, threads, event, myRsvp, suggestion, unreadNotifications: notifCount, agenda, academy, memberCount, credential, unlockCount, goingCount };
+  return { me, birthdays: birthdays.map((b) => ({ ...b, gifted: gifted.has(b.userId) })), newMembers: newMembers.map((m) => ({ ...m, applauded: applauded.has(m.id) })), publication, threads, event, myRsvp, suggestions, unreadNotifications: notifCount, agenda, academy, memberCount, credential, unlockCount, goingCount };
   });
 }
 

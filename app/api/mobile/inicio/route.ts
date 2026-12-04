@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   if (!uid) return NextResponse.json({ error: "Sesión vencida." }, { status: 401 });
   const feed = await getHomeFeed(uid);
   const origin = publicOrigin(req);
-  const { me, birthdays = [], newMembers = [], publication, threads, event, myRsvp, suggestion, unreadNotifications, agenda, academy, memberCount, credential, unlockCount, goingCount } = feed;
+  const { me, birthdays = [], newMembers = [], publication, threads, event, myRsvp, suggestions, unreadNotifications, agenda, academy, memberCount, credential, unlockCount, goingCount } = feed;
   return NextResponse.json({
     me: {
       name: me.user.name,
@@ -95,16 +95,8 @@ export async function GET(req: NextRequest) {
           totalModules: academy.totalModules,
         }
       : null,
-    suggestion: suggestion
-      ? {
-          slug: suggestion.slug,
-          name: suggestion.user.name,
-          tier: suggestion.tier?.name ?? null,
-          city: suggestion.city,
-          country: suggestion.country,
-          avatarUrl: abs(origin, suggestion.avatarUrl),
-          topics: suggestion.topics.map((t) => t.topic.name),
-        }
-      : null,
+    suggestions: suggestions.map((person) => ({ ...person, tier: person.tier?.name ?? null, avatarUrl: abs(origin, person.avatarUrl) })),
+    // La app anterior solo muestra una.
+    suggestion: suggestions[0] ? { ...suggestions[0], tier: suggestions[0].tier?.name ?? null, avatarUrl: abs(origin, suggestions[0].avatarUrl) } : null,
   });
 }
