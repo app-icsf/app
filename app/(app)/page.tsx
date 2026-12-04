@@ -128,9 +128,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                         {liveEvent.rsvps.length === 0 ? liveEvent.location ?? "Sé el primero en confirmar" : liveEvent.rsvps[0].user.name.split(" ")[0] + (liveEvent._count.rsvps > 1 ? ` y ${liveEvent._count.rsvps - 1} más` : "")}
                       </span>
                     </div>
-                    <form action={async () => { "use server"; await toggleRsvp(liveEvent.id, "INTERESTED", "/"); }}>
+                    <form action={async () => { "use server"; await toggleRsvp(liveEvent.id, "GOING", "/"); }}>
                       <button className="shrink-0 bg-secondary text-on-secondary rounded-lg px-4 h-11 font-label-lg text-label-lg flex items-center gap-1.5 active:scale-95 transition-all">
-                        <span className="material-symbols-outlined text-[18px]">{myRsvp ? "check_circle" : "play_circle"}</span>{myRsvp ? "Asistiré" : "Ingresar"}
+                        <span className="material-symbols-outlined text-[18px]">{myRsvp?.status === "GOING" ? "check_circle" : "play_circle"}</span>{myRsvp?.status === "GOING" ? "Asistiré" : "Ingresar"}
                       </button>
                     </form>
                   </div>
