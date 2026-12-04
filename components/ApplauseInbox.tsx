@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { applauseSeenAction, pendingApplauseAction } from "@/lib/applause-actions";
+import { applauseSeenAction, applauseThanksAction, pendingApplauseAction } from "@/lib/applause-actions";
 import type { ReceivedApplause } from "@/lib/applause";
 import { BADGE_BITS, GIFTS, PIECES } from "@/lib/gifts";
 import Avatar from "./Avatar";
@@ -78,7 +78,7 @@ export default function ApplauseInbox() {
         <Avatar name={current.name} src={current.avatarUrl} size={64} />
         <p className="font-headline-sm text-headline-sm font-bold text-on-surface">{headline}</p>
         <p className="font-body-md text-body-md text-on-surface-variant break-words w-full">“{current.message}”</p>
-        <button type="button" onClick={close} className="w-full rounded-full bg-secondary py-3 font-label-lg text-label-lg text-on-secondary">¡Gracias!</button>
+        <button type="button" onClick={() => { applauseThanksAction(current.id).catch(() => {}); close(); }} className="w-full rounded-full bg-secondary py-3 font-label-lg text-label-lg text-on-secondary">¡Gracias!</button>
         {current.slug && <Link href={`/miembros/${current.slug}`} onClick={close} className="font-label-md text-label-md text-secondary">Ver perfil</Link>}
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { markApplauseSeen, pendingApplause, sendApplause, sendGift } from "@/lib/applause";
+import { markApplauseSeen, pendingApplause, sendApplause, sendGift, thankApplause } from "@/lib/applause";
 import { absoluteUrl, publicOrigin, readMobileUser } from "@/lib/mobile-auth";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +22,7 @@ const schema = z.union([
   z.object({ slug: z.string().min(1), gift: z.string().min(1), message: z.string().max(500).optional() }),
   z.object({ slug: z.string().min(1), message: z.string().max(500).optional() }),
   z.object({ seen: z.string().min(1) }),
+  z.object({ thanks: z.string().min(1) }),
 ]);
 
 export async function POST(req: NextRequest) {
@@ -29,6 +30,10 @@ export async function POST(req: NextRequest) {
   if (!uid) return expired();
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Revisa los datos e inténtalo de nuevo." }, { status: 400 });
+  if ("thanks" in parsed.data) {
+    await thankApplause(uid, parsed.data.thanks);
+    return NextResponse.json({ ok: true });
+  }
   if ("seen" in parsed.data) {
     await markApplauseSeen(uid, parsed.data.seen);
     return NextResponse.json({ ok: true });

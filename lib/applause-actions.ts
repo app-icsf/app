@@ -1,6 +1,6 @@
 "use server";
 
-import { markApplauseSeen, pendingApplause, sendApplause, sendGift } from "./applause";
+import { markApplauseSeen, pendingApplause, sendApplause, sendGift, thankApplause } from "./applause";
 import { requireUser } from "./session";
 
 export async function applaudAction(slug: string, message: string) {
@@ -21,4 +21,9 @@ export async function giftAction(slug: string, gift: string, message: string) {
 export async function applauseSeenAction(id: string) {
   const me = await requireUser();
   await markApplauseSeen(me.id, String(id));
+}
+
+export async function applauseThanksAction(id: string) {
+  const me = await requireUser();
+  await thankApplause(me.id, String(id));
 }

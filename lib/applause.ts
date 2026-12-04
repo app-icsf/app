@@ -14,6 +14,7 @@ export const APPLAUSE_MAX = 140;
 const linkFrom = (slug: string) => `/miembros/${slug}?aplauso=1`;
 
 const BIRTHDAY = "BIRTHDAY";
+const THANKS = "THANKS";
 const HAPPY = "¡Feliz cumpleaños!";
 const giftLinks = (slug: string) => `/miembros/${slug}?regalo=`;
 /** Un regalo por cumpleaños: se miran solo los de estos días. */
@@ -115,6 +116,25 @@ export async function pendingApplause(userId: string, withGifts = false, withBad
 export async function markApplauseSeen(userId: string, id: string) {
   const { count } = await db.notification.updateMany({ where: { id, userId, type: { in: [TYPE, BIRTHDAY, "ACHIEVEMENT"] }, readAt: null }, data: { readAt: new Date() } });
   if (count) touchUsers([userId]);
+}
+
+/** «¡Gracias!»: le avisa a quien envió la bienvenida o el regalo. Una sola vez por cada uno. */
+export async function thankApplause(userId: string, id: string) {
+  const received = await db.notification.findFirst({ where: { id, userId, type: { in: [TYPE, BIRTHDAY] } }, select: { type: true, link: true } });
+  const senderSlug = received?.link?.match(/^\/miembros\/([^?/]+)\?(aplauso|regalo)=/)?.[1];
+  if (!received || !senderSlug) return;
+  const [sender, me] = await Promise.all([
+    db.profile.findUnique({ where: { slug: senderSlug }, select: { userId: true } }),
+    db.profile.findUnique({ where: { userId }, select: { slug: true, user: { select: { name: true } } } }),
+  ]);
+  if (!sender || !me) return;
+  const link = `/miembros/${me.slug}?gracias=${id}`;
+  if (await db.notification.findFirst({ where: { userId: sender.userId, type: THANKS, link }, select: { id: true } })) return;
+  const title = `${me.user.name} te dio las gracias 💛`;
+  const body = received.type === TYPE ? "Agradeció tu bienvenida." : "Agradeció tu felicitación de cumpleaños.";
+  await db.notification.create({ data: { userId: sender.userId, type: THANKS, title, body, link } });
+  touchUsers([sender.userId]);
+  sendPush([sender.userId], { title, body, link, data: { type: "thanks" } });
 }
 
 /** De quienes cumplen años, a cuáles ya les mandó algo este miembro. */

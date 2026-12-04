@@ -27,7 +27,7 @@ export const BADGE_BITS = [PIECES.estrella, PIECES.destello, PIECES.serpentina, 
 
 /** Ilustración para la lista de notificaciones. */
 export function noticeArt(type: string, link?: string | null): string {
-  if (type === "APPLAUSE" || type === "NEW_MEMBER") return PIECES.aplauso;
+  if (type === "APPLAUSE" || type === "NEW_MEMBER" || type === "THANKS") return PIECES.aplauso;
   if (type === "ACHIEVEMENT") return PIECES.estrella;
   if (type === "BIRTHDAY") {
     const gift = link?.split("?regalo=")[1];
