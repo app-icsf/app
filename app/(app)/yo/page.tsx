@@ -160,6 +160,11 @@ export default async function Yo() {
             )}
           </section>
           <SignOutButton />
+          <p className="text-center text-label-sm text-outline leading-relaxed">
+            Created by: Iván Fernández A.<br />
+            © 2026 Iván Fernández A. Todos los derechos reservados.<br />
+            Uso autorizado a la Federación ICSF.
+          </p>
         </div>
       </main>
     </>
