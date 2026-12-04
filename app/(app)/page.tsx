@@ -130,7 +130,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                     </div>
                     <form action={async () => { "use server"; await toggleRsvp(liveEvent.id, "INTERESTED", "/"); }}>
                       <button className="shrink-0 bg-secondary text-on-secondary rounded-lg px-4 h-11 font-label-lg text-label-lg flex items-center gap-1.5 active:scale-95 transition-all">
-                        <span className="material-symbols-outlined text-[18px]">{myRsvp ? "check_circle" : "play_circle"}</span>{myRsvp ? "Anotado" : "Ingresar"}
+                        <span className="material-symbols-outlined text-[18px]">{myRsvp ? "check_circle" : "play_circle"}</span>{myRsvp ? "Asistiré" : "Ingresar"}
                       </button>
                     </form>
                   </div>
