@@ -117,7 +117,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                       <p className="font-headline-sm text-headline-sm text-on-primary font-bold line-clamp-2">{liveEvent.title}</p>
                     </div>
                   </Link>
-                  <div className="p-4 flex items-center justify-between gap-3">
+                  <div className="p-4 flex flex-col gap-3">
                     <div className="flex items-center gap-2 min-w-0">
                       {liveEvent.rsvps.length > 0 && (
                         <div className="flex -space-x-3 shrink-0">
@@ -129,7 +129,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
                       </span>
                     </div>
                     <form action={async () => { "use server"; await toggleRsvp(liveEvent.id, "GOING", "/"); }}>
-                      <button className="shrink-0 bg-secondary text-on-secondary rounded-lg px-4 h-11 font-label-lg text-label-lg flex items-center gap-1.5 active:scale-95 transition-all">
+                      <button className="w-full justify-center bg-secondary text-on-secondary rounded-lg px-4 h-11 font-label-lg text-label-lg flex items-center gap-1.5 active:scale-95 transition-all">
                         <span className="material-symbols-outlined text-[18px]">{myRsvp?.status === "GOING" ? "check_circle" : "event_available"}</span>{myRsvp?.status === "GOING" ? "Asistiré" : "Confirmar Asistencia"}
                       </button>
                     </form>
