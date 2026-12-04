@@ -1,8 +1,8 @@
 // Cuenta lo que cada miembro ya hizo y desbloquea sus insignias. Una insignia ganada no se quita.
-import { badgeFor, type Metric } from "./badge-rules";
+import { badgeFor, badgeLink, type Metric } from "./badge-rules";
 import { db } from "./db";
 import { changedStable, touchUsers } from "./local-cache";
-import { notify } from "./notify";
+import { sendPush } from "./push";
 
 export async function badgeCounts(userId: string): Promise<Record<Metric, number>> {
   const profile = await db.profile.findUnique({
@@ -54,29 +54,29 @@ export async function refreshBadges(userId: string) {
     badgeCounts(userId),
     db.achievementFamily.findMany({ include: { achievements: { orderBy: { tier: "asc" }, include: { unlocks: { where: { userId } } } } } }),
   ]);
-  const earned: { family: string; slug: string; name: string }[] = [];
+  const earned: { slug: string; tier: number; name: string; done: string }[] = [];
   for (const family of families) {
     for (const a of family.achievements) {
       const badge = badgeFor(family.slug, a.tier);
       if (!badge || a.unlocks.length || counts[badge.metric] < badge.goal) continue;
       // Si dos peticiones llegan a la vez, solo una la crea y avisa.
       const { count } = await db.userAchievement.createMany({ data: [{ userId, achievementId: a.id }], skipDuplicates: true });
-      if (count) earned.push({ family: family.name, slug: family.slug, name: `${badge.emoji} ${badge.name}` });
+      if (count) earned.push({ slug: family.slug, tier: a.tier, name: badge.name, done: badge.done });
     }
   }
   if (!earned.length) return counts;
   changedStable();
   touchUsers([userId]);
-  // Un solo aviso aunque se ganen varias a la vez (por ejemplo, la primera vez que se cuenta lo anterior).
-  const [first] = earned;
-  const one = earned.length === 1;
-  await notify(
-    userId,
-    "ACHIEVEMENT",
-    one ? "¡Ganaste una insignia! 🏅" : `¡Ganaste ${earned.length} insignias! 🏅`,
-    earned.slice(0, 3).map((e) => e.name).join(", ") + (earned.length > 3 ? ` y ${earned.length - 3} más` : ""),
-    earned.every((e) => e.slug === first.slug) ? `/yo/logros/${first.slug}` : "/yo",
-  );
+  // Un solo aviso aunque se ganen varias a la vez (por ejemplo, la primera vez que se cuenta lo anterior):
+  // la ventana celebra la última y dice cuántas más hubo.
+  const featured = earned[earned.length - 1];
+  const more = earned.length - 1;
+  const title = `¡Felicidades! Desbloqueaste «${featured.name}» 🏅`;
+  const body = more ? `${featured.done} Y ${more} ${more === 1 ? "logro más" : "logros más"}.` : featured.done;
+  const link = badgeLink(featured.slug, featured.tier, more);
+  await db.notification.create({ data: { userId, type: "ACHIEVEMENT", title, body, link } });
+  touchUsers([userId]);
+  sendPush([userId], { title, body, link, data: { type: "achievement" } });
   return counts;
 }
 

@@ -143,6 +143,14 @@ export function badgeImage(slug: string, tier: number) {
   return version ? `/insignias/${key}.webp?v=${version}` : null;
 }
 
+/** Enlace del aviso de un logro: lleva a su categoría y dice qué insignia celebrar. */
+export const badgeLink = (slug: string, tier: number, more = 0) => `/yo/logros/${slug}?logro=${tier}${more ? `&mas=${more}` : ""}`;
+
+export function parseBadgeLink(link: string | null) {
+  const found = link?.match(/^\/yo\/logros\/([a-z]+)\?logro=(\d+)/);
+  return found ? { slug: found[1], tier: Number(found[2]) } : null;
+}
+
 export function badgeFor(slug: string, tier: number): Badge | undefined {
   return BADGE_RULES[slug]?.badges[tier - 1];
 }

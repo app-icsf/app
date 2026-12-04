@@ -7,6 +7,7 @@ const OPTIONS = [
   ["pastel", "Pastel 🎂"],
   ["regalo", "Regalo 🎁"],
   ["globos", "Globos 🎈"],
+  ["logro", "Logro 🏅"],
 ] as const;
 
 export default function TestNoticeButtons() {

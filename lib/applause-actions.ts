@@ -10,7 +10,7 @@ export async function applaudAction(slug: string, message: string) {
 
 export async function pendingApplauseAction() {
   const me = await requireUser();
-  return pendingApplause(me.id, true);
+  return pendingApplause(me.id, true, true);
 }
 
 export async function giftAction(slug: string, gift: string, message: string) {

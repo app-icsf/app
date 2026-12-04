@@ -12,8 +12,10 @@ export async function GET(req: NextRequest) {
   const uid = await readMobileUser(req.headers.get("authorization"));
   if (!uid) return expired();
   const origin = publicOrigin(req);
-  const items = await pendingApplause(uid, req.nextUrl.searchParams.get("regalos") === "1");
-  return NextResponse.json({ items: items.map((item) => ({ ...item, avatarUrl: absoluteUrl(origin, item.avatarUrl) })) });
+  const items = await pendingApplause(uid, req.nextUrl.searchParams.get("regalos") === "1", req.nextUrl.searchParams.get("logros") === "1");
+  return NextResponse.json({
+    items: items.map((item) => ({ ...item, avatarUrl: absoluteUrl(origin, item.avatarUrl), badge: item.badge && { ...item.badge, image: absoluteUrl(origin, item.badge.image) } })),
+  });
 }
 
 const schema = z.union([

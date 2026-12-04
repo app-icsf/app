@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { applauseSeenAction, pendingApplauseAction } from "@/lib/applause-actions";
 import type { ReceivedApplause } from "@/lib/applause";
-import { GIFTS } from "@/lib/gifts";
+import { BADGE_BITS, GIFTS, PIECES } from "@/lib/gifts";
 import Avatar from "./Avatar";
 import ClapBurst from "./ClapBurst";
 
@@ -42,6 +42,11 @@ export default function ApplauseInbox() {
   }, [load]);
 
   const current = queue[0];
+  const currentId = current?.id;
+  useEffect(() => {
+    // Un par de pulsos al aparecer cada ventana; los navegadores sin vibración lo ignoran.
+    if (currentId) navigator.vibrate?.([120, 90, 220]);
+  }, [currentId]);
   if (!current) return null;
   const gift = current.gift ? GIFTS[current.gift] : null;
   const headline = `${current.name} ${gift ? `te mandó ${gift.phrase}` : "te da la bienvenida"}`;
@@ -49,6 +54,22 @@ export default function ApplauseInbox() {
     setQueue((rest) => rest.slice(1));
     applauseSeenAction(current.id).catch(() => {});
   };
+
+  if (current.badge) {
+    const { name, image, link } = current.badge;
+    return (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-6">
+        <div role="alertdialog" aria-modal="true" aria-label={`Desbloqueaste ${name}`} className="w-full max-w-[360px] rounded-3xl bg-surface-card p-5 text-center shadow-2xl flex flex-col items-center gap-3">
+          <ClapBurst key={current.id} main={image ?? PIECES.estrella} bits={BADGE_BITS} medal={!!image} />
+          <p className="font-label-md text-label-md uppercase tracking-wider text-secondary">¡Felicidades!</p>
+          <p className="font-headline-sm text-headline-sm font-bold text-on-surface">Desbloqueaste «{name}»</p>
+          <p className="font-body-md text-body-md text-on-surface-variant break-words w-full">{current.message}</p>
+          <button type="button" onClick={close} className="w-full rounded-full bg-secondary py-3 font-label-lg text-label-lg text-on-secondary">¡Genial!</button>
+          <Link href={link} onClick={close} className="font-label-md text-label-md text-secondary">Ver mis logros</Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-6">

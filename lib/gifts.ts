@@ -22,6 +22,9 @@ export const GIFTS = {
 
 export type Gift = keyof typeof GIFTS;
 
+/** Piezas que vuelan al celebrar un logro. */
+export const BADGE_BITS = [PIECES.estrella, PIECES.destello, PIECES.serpentina, PIECES.redondo, PIECES.estrella, PIECES.destello, PIECES.rectangular, PIECES.aplauso] as const;
+
 /** Ilustración para la lista de notificaciones. */
 export function noticeArt(type: string, link?: string | null): string {
   if (type === "APPLAUSE" || type === "NEW_MEMBER") return PIECES.aplauso;

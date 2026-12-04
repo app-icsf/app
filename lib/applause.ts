@@ -1,5 +1,6 @@
 // Aplausos de bienvenida y regalos de cumpleaños. Cada uno es un aviso (APPLAUSE o BIRTHDAY): el enlace
 // apunta a quien lo envía y queda «sin leer» hasta que la persona lo ha visto en pantalla.
+import { badgeFor, badgeImage, parseBadgeLink } from "./badge-rules";
 import { awardBadges } from "./badges";
 import { db } from "./db";
 import { birthdayKey, GIFTS, isGift, type Gift } from "./gifts";
@@ -18,7 +19,11 @@ const giftLinks = (slug: string) => `/miembros/${slug}?regalo=`;
 /** Un regalo por cumpleaños: se miran solo los de estos días. */
 const thisBirthday = () => ({ gte: new Date(Date.now() - 3 * 86400000) });
 
-export type ReceivedApplause = { id: string; name: string; slug: string; avatarUrl: string | null; message: string; gift: Gift | null };
+export type ReceivedApplause = {
+  id: string; name: string; slug: string; avatarUrl: string | null; message: string; gift: Gift | null;
+  /** Presente cuando lo que se celebra es un logro propio y no algo que envió otra persona. */
+  badge: { name: string; emoji: string; image: string | null; link: string } | null;
+};
 
 async function badMessage(text: string) {
   if (!text) return null;
@@ -78,9 +83,13 @@ export async function sendGift(fromUserId: string, toSlug: string, gift: string,
 }
 
 /** Los que todavía no ha visto, del más antiguo al más nuevo. Los APK anteriores no piden regalos. */
-export async function pendingApplause(userId: string, withGifts = false): Promise<ReceivedApplause[]> {
+export async function pendingApplause(userId: string, withGifts = false, withBadges = false): Promise<ReceivedApplause[]> {
   const applause = { type: TYPE };
-  const kinds = withGifts ? [applause, { type: BIRTHDAY, link: { contains: "?regalo=" } }] : [applause];
+  const kinds = [
+    applause,
+    ...(withGifts ? [{ type: BIRTHDAY, link: { contains: "?regalo=" } }] : []),
+    ...(withBadges ? [{ type: "ACHIEVEMENT", link: { contains: "?logro=" } }] : []),
+  ];
   const rows = await db.notification.findMany({ where: { userId, readAt: null, OR: kinds }, orderBy: { createdAt: "asc" }, take: 5 });
   if (!rows.length) return [];
   const slugOf = (link: string | null) => link?.split("?")[0].split("/")[2] ?? "";
@@ -89,16 +98,22 @@ export async function pendingApplause(userId: string, withGifts = false): Promis
     select: { slug: true, avatarUrl: true, user: { select: { name: true } } },
   });
   return rows.map((row) => {
+    if (row.type === "ACHIEVEMENT") {
+      const ref = parseBadgeLink(row.link);
+      const found = ref ? badgeFor(ref.slug, ref.tier) : undefined;
+      const badge = ref && found ? { name: found.name, emoji: found.emoji, image: badgeImage(ref.slug, ref.tier), link: row.link! } : null;
+      return { id: row.id, slug: "", name: badge?.name ?? "Nuevo logro", avatarUrl: null, message: row.body ?? "", gift: null, badge };
+    }
     const slug = slugOf(row.link);
     const sender = senders.find((s) => s.slug === slug);
     const sent = row.link?.split("?regalo=")[1];
     const gift = row.type === BIRTHDAY && isGift(sent) ? sent : null;
-    return { id: row.id, slug, name: sender?.user.name ?? "Un miembro", avatarUrl: sender?.avatarUrl ?? null, message: row.body ?? (gift ? HAPPY : WELCOME), gift };
+    return { id: row.id, slug, name: sender?.user.name ?? "Un miembro", avatarUrl: sender?.avatarUrl ?? null, message: row.body ?? (gift ? HAPPY : WELCOME), gift, badge: null };
   });
 }
 
 export async function markApplauseSeen(userId: string, id: string) {
-  const { count } = await db.notification.updateMany({ where: { id, userId, type: { in: [TYPE, BIRTHDAY] }, readAt: null }, data: { readAt: new Date() } });
+  const { count } = await db.notification.updateMany({ where: { id, userId, type: { in: [TYPE, BIRTHDAY, "ACHIEVEMENT"] }, readAt: null }, data: { readAt: new Date() } });
   if (count) touchUsers([userId]);
 }
 
