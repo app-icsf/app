@@ -161,9 +161,9 @@ export default async function Yo() {
           </section>
           <SignOutButton />
           <p className="text-center text-label-sm text-outline leading-relaxed">
-            Created by: Iván Fernández A.<br />
-            © 2026 Iván Fernández A. Todos los derechos reservados.<br />
-            Uso autorizado a la Federación ICSF.
+            Desarrollado por: Iván Fernández.<br />
+            Todos los derechos reservados - {new Date().getFullYear()}.<br />
+            Uso autorizado a la International Coaching &amp; Speaker Federation.
           </p>
         </div>
       </main>
